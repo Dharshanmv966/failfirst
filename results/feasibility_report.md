@@ -126,10 +126,8 @@ The execution time limit was 12 minutes. Selected actual commits immediately pre
 | BugsInPy black-1 | CPython 3.8.3, interpreter_unavailable |
 | BugsInPy PySnooper-1 | CPython 3.8.1, interpreter_unavailable |
 | BugsInPy tqdm-1 | CPython 3.6.9, interpreter_unavailable |
-| Larger suite, psf/black 24.8.0 | install_error. Runtime unmeasured. |
+| Larger suite, psf/black 24.8.0 | collection_error. Runtime unmeasured. |
 | PR heads | 0 identified, gh_unavailable |
-
-Black's modern release was already in the Git cache. Its build stopped when pip could not resolve PyPI to download hatchling. The original BugsInPy Black failures were different: their cryptography build could not import pkg_resources on the fallback interpreter.
 
 Combined completion is 36/43 unique real attempts (83.7%). A retried benchmark case contributes once, with its latest result. A complete suite with a changed manifest can count as a completed replay and still be excluded from rankings.
 
