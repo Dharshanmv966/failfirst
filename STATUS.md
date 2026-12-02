@@ -1,12 +1,10 @@
 # FailFirst status
 
-Checkpoint through stage 4.
+Checkpoint through stage 1.
 
 ## Done
 
 The repository screen and pinned-environment harness are implemented. See results/feasibility_report.md for the measured dispositions.
-
-Gate: **PIVOT**. Qualified real changes: 0. Retained mutants: 0. Per-stage ledgers and the walkthrough are available.
 
 ## In progress
 
@@ -14,11 +12,11 @@ No jobs running at this checkpoint.
 
 ## Next
 
-Restore upstream access and repeat the full batch.
+Review the report, exclusions and decision against the gate.
 
 ## Blockers
 
-No qualifying baseline. See results/screen.jsonl for the exact checkout, installation or suite error.
+See each source ledger for exclusions.
 
 ## Resume
 
