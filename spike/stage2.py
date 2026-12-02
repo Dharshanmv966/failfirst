@@ -2,6 +2,7 @@
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from failfirst.diff import changed_lines
 from spike.common import (Blocked, CANDIDATES, COLLECT, Checkout, FLAKY, INSTALL,
                           WORK, git, mirror, read, record, save, workers)
 from spike.comparison import classify
@@ -19,6 +20,7 @@ def execute(bare, parent, roots, baseline, timeout, site):
     meta = dict(repo=parent["repo"], source="mutation", commit_sha=None,
                 parent_sha=parent["commit_sha"], defect_group_id=group)
     first, repeat = [], []
+    points = {}
     detail, failures, changed = None, [], []
     try:
         with Checkout(bare, parent["commit_sha"]) as tree:
@@ -28,6 +30,7 @@ def execute(bare, parent, roots, baseline, timeout, site):
                  "commit", "-qm", group, "--", site["file"]], tree)
             meta["commit_sha"] = git(["rev-parse", "HEAD"], tree)
             changed = git(["diff", "--name-only", "HEAD^", "HEAD"], tree).splitlines()
+            points = changed_lines(tree, parent["commit_sha"], "HEAD")
             env = prepare(tree)
             first = run_rows(tree, env, roots, timeout, meta, "first")
             if any(r["outcome"] == FLAKY for r in first):
@@ -37,7 +40,7 @@ def execute(bare, parent, roots, baseline, timeout, site):
         reason, detail = exc.reason, exc.detail
     save("mutation/" + group, first + repeat)
     return record("change", **meta, run_id=group, site=site, reason=reason, detail=detail,
-                  files=changed, failing_ids=failures, prior="baseline/" + parent["repo"].replace("/", "_"),
+                  files=changed, changed_lines={p: sorted(v) for p, v in points.items()}, failing_ids=failures, prior="baseline/" + parent["repo"].replace("/", "_"),
                   prior_run="base2", evidence="mutation/" + group,
                   outcome={"install_error": INSTALL, "collection_error": COLLECT}.get(reason))
 

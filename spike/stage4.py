@@ -10,13 +10,14 @@ def evaluate(change):
     if not prior or any(r["repo"] != change["repo"] or r["commit_sha"] != change["parent_sha"] for r in prior):
         raise ValueError("Prediction features must come from this change's actual parent")
     # Freeze all orders before reading candidate evidence.
-    orders = {m: rank(m, prior, change["files"]) for m in METHODS}
+    orders = {m: rank(m, prior, change.get("changed_lines", change["files"])) for m in METHODS}
     observed = [r for r in read(change["evidence"]) if r["record_type"] == "test" and r["run_id"] == "first"]
     failures = {r["test_id"] for r in observed if r["outcome"] == FAIL}
     if set(orders["original"]) != {r["test_id"] for r in observed}:
         raise ValueError("Candidate manifest differs from prediction manifest")
     meta = {key: change[key] for key in ("repo", "commit_sha", "parent_sha", "source", "defect_group_id")}
-    return [record("score", **meta, run_id="evaluate", method=m, **score(order, failures)) for m, order in orders.items()]
+    return [record("score", **meta, run_id="evaluate", method=m,
+                   line_evidence=("changed_lines" in change and all("lines" in r for r in prior)), **score(order, failures)) for m, order in orders.items()]
 
 
 def unique_changes(changes):

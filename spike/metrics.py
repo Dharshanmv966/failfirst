@@ -2,7 +2,9 @@
 import math
 import random
 
-METHODS = ("original", "seeded_random", "fastest_first", "last_failed_first", "coverage_overlap")
+from failfirst.ranking import ordered_tests
+
+METHODS = ("original", "seeded_random", "fastest_first", "last_failed_first", "coverage_overlap", "coverage_lines")
 BUDGETS = (10, 25, 50)
 
 
@@ -16,7 +18,12 @@ def rank(method, prior, changed):
     elif method == "last_failed_first":
         failures = {"Fail(reproducible)", "Flaky(suspected)", "PreExisting(fails on parent too)"}
         rows.sort(key=lambda r: r["outcome"] not in failures)
-    elif method == "coverage_overlap":
+    elif method in ("coverage_overlap", "coverage_lines"):
+        if isinstance(changed, dict):
+            by_id = {r["test_id"]: r for r in rows}
+            return ordered_tests(by_id, by_id, changed, method)
+        # Historical stage ledgers contain filenames only. Reproduce their original
+        # stable file-overlap ordering, including when lines are unavailable.
         files = set(changed)
         rows.sort(key=lambda r: -len(files.intersection(r["files"])))
     elif method != "original":

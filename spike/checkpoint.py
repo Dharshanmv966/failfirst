@@ -2,6 +2,7 @@
 import argparse
 from spike.common import ROOT, RESULTS, read
 from spike.final_report import section4
+from spike.round3_report import section as round3_section
 from spike.round2_report import section as followup_section
 
 
@@ -64,6 +65,8 @@ def checkpoint(stage):
     followup = stage == 4 and read("round2/decision")
     if followup:
         sections.append(followup_section())
+    if stage == 4:
+        sections.append(round3_section())
     path = RESULTS / "feasibility_report.md"
     tmp = path.with_suffix(".tmp")
     tmp.write_text("# FailFirst feasibility report\n\n" + "\n\n".join(sections) + "\n")
@@ -88,15 +91,24 @@ def checkpoint(stage):
                'tail -n 30 .work/batch.log', "```", ""]
     if followup:
         d = followup[0]
-        status = status[:status.index("## Next")] + [
-            "## Next", "", f"Use the non-ML pytest plugin. The combined gate is {d['decision']}, "
-            f"with {d['real']} eligible native faults and {d['reverted']} validated reconstructions. "
-            "Use docs/walkthrough.md for capture and prioritization.",
-            "", "## Blockers", "", "See results/round2/screen.jsonl, benchmarks.jsonl and pr.jsonl for the "
-            "larger-suite installation, benchmark interpreters and PR access.", "", "## Resume", "",
-            "Replay the working demonstration from the repository root using the pinned tool environment:", "",
-            "```sh", "python3.12 -m spike.demo", "python3.12 -m spike.verify", "python3.12 -m spike.checkpoint 4",
-            "```", "", "To repeat the bounded source experiments, run `python3.12 -m spike.round2` first.", ""]
+        state = "Round 3 has checkpoints. See results/round3/parts.jsonl for each part." if read("round3/parts") else "Round 3 upstream measurements and Black experiments are **not yet run**."
+        status = ["# FailFirst status", "", "## Done", "",
+                  "The editable pytest plugin captures parent-line ranges, ranks the complete serial suite "
+                  "and preserves collection order on a snapshot error. Round 3 measures six full-suite orders.",
+                  "", f"Existing evidence includes {d['mutants']} retained mutants, {d['reverted']} reconstructed fixes "
+                  f"and {d['real']} eligible native faults. Combined gate **{d['decision']}**.",
+                  "", "## Next", "", state, "",
+                  "Run these commands in the updated checkout on a networked Mac. The runner saves each case "
+                  "and each part. Repeat its command after an interruption. Use `--retry-excluded` to retry "
+                  "failed installations or other exclusions.", "", "## Mac commands", "",
+                  "```sh", 'cd "$HOME/Documents/ChatGPT/failfirst 2/FailFirst"',
+                  "python3.12 -m venv .venv", "source .venv/bin/activate",
+                  "python -m pip install -c spike/toolchain.txt -e .", "mkdir -p .work", "caffeinate -i python3.12 -m spike.round3 > .work/round3.log 2>&1",
+                  "tail -n 30 .work/round3.log", "python3.12 -m spike.verify && python3.12 -m spike.checkpoint 4",
+                  "git diff --stat", "git add results/round3 results/verification.jsonl results/feasibility_report.md STATUS.md",
+                  'git commit -m "Record measured Round 3 cohorts and verification"', "git push origin main",
+                  "```", "", "Inspect the report and exclusions before committing or pushing. "
+                  "The fixture demo and capture/rank commands are in README.md.", ""]
     (ROOT / "STATUS.md").write_text("\n".join(status))
 
 

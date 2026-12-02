@@ -1,5 +1,6 @@
 """Replay first-parent commits. Parent features are captured in a different checkout."""
 from concurrent.futures import ThreadPoolExecutor
+from failfirst.diff import changed_lines
 from spike.common import (Blocked, COLLECT, Checkout, FLAKY, INSTALL, git,
                           record, save, workers)
 from spike.comparison import classify
@@ -19,11 +20,13 @@ def replay(bare, repo, sha, parent, roots, timeout, source="historical", case=No
     meta = dict(repo=repo, commit_sha=sha, parent_sha=parent, source=source, defect_group_id=group)
     key = evidence_dir + "/" + group
     prior, first, repeat, changed, failures = [], [], [], [], []
+    points = {}
     detail, phase, complete = None, "resolve_parent", False
     try:
         if not parent:
             raise Blocked("no_parent", "Root commit has no previous suite")
         changed = git(["diff", "--name-only", parent, sha], bare).splitlines()
+        points = changed_lines(bare, parent, sha)
         phase = "parent"
         with Checkout(bare, parent) as tree:
             prior = run_rows(tree, prepare_tree(tree), roots, timeout,
@@ -46,7 +49,7 @@ def replay(bare, repo, sha, parent, roots, timeout, source="historical", case=No
     save(key, prior + first + repeat)
     return record("change", **meta, run_id=group, reason=reason, detail=detail, phase=phase,
                   replay_complete=complete, candidate_suite_completed=bool(first), prior=key, prior_run="prior",
-                  evidence=key, files=changed, failing_ids=failures,
+                  evidence=key, files=changed, changed_lines={p: sorted(v) for p, v in points.items()}, failing_ids=failures,
                   outcome={"collection_error": COLLECT, "install_error": INSTALL}.get(reason))
 
 

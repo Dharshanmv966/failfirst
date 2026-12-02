@@ -1,7 +1,28 @@
 """Check durable rows and the gate, then record the offline engineering test result."""
 import unittest
 from spike.common import FIELDS, RESULTS, ROOT, read, record, save
+from spike.round3 import METHODS, PREFIX, aggregates
 from spike.stage4 import gate, unique_changes
+
+
+def verify_round3():
+    if not read(PREFIX + "parts") and not read(PREFIX + "cases"):
+        return
+    expected = []
+    for case in read(PREFIX + "cases"):
+        if case["reason"] != "completed":
+            continue
+        rows = case["scores"]
+        if [row["method"] for row in rows] != list(METHODS):
+            raise ValueError("Incomplete Round 3 comparison")
+        for row in rows:
+            if not 0 < row["first_failure_s"] <= row["wall_s"] or row["first_failure_id"] not in case["failing_ids"]:
+                raise ValueError("Invalid Round 3 failure timing")
+            if any(row[k] != case[k] for k in ("repo", "commit_sha", "parent_sha", "defect_group_id", "cohort")):
+                raise ValueError("Round 3 score provenance differs from its case")
+        expected.extend(rows)
+    if read(PREFIX + "scores") != expected or read(PREFIX + "metrics") != aggregates(expected):
+        raise ValueError("Round 3 derived ledgers differ from cases. Resume python3.12 -m spike.round3")
 
 
 def validate():
@@ -15,6 +36,7 @@ def validate():
                     raise ValueError(f"Incomplete test observation in {name}")
                 if r["duration_s"] is None or r["duration_s"] < 0:
                     raise ValueError(f"Invalid duration in {name}")
+    verify_round3()
     decision, = read("decision")
     real = unique_changes(read("real_attempts"))
     mutants = unique_changes(read("mutants"))

@@ -8,7 +8,7 @@ from spike.harness import prepare, run_suite
 def main():
     kept = [r for r in read("round2/changes") if r["cohort"] == "reverted_fix" and r["reason"] == "kept"]
     if not kept:
-        save("round2/demo", [record("demo", reason="no_eligible_reconstruction", run_id="demo")])
+        save("demo/latest", [record("demo", reason="no_eligible_reconstruction", run_id="demo")])
         return
     change = kept[0]  # Predeclared ordering. No inspection of ranking scores.
     bare = mirror(change["repo"])
@@ -43,7 +43,7 @@ def compare_modes(change, bare, prior, timeout):
         except Blocked as exc:
             row.update(reason=exc.reason, detail=exc.detail)
         rows.append(row)
-    save("round2/demo", rows)
+    save("demo/latest", rows)
 
 
 if __name__ == "__main__":

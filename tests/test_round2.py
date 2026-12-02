@@ -33,12 +33,10 @@ class FollowupTests(unittest.TestCase):
             d, = common.read("round2/decision")
             self.assertEqual((d["real"], d["mutants"], d["reverted"], d["enumerated_unique"]), (0, 0, 1, 1))
 
-    def test_serial_pytest_captures_reorders_and_rejects_wrong_parent(self):
-        # Use the pinned toolchain if provisioned by Stage 1. This test never downloads packages.
-        tool = next((r.parent / "bin/python" for r in (common.WORK / "venvs").glob("*/ready")
-                     if not r.parent.name.startswith("bug-")), None)
-        if not tool:
-            self.skipTest("run stage 1 to provision the pinned pytest toolchain")
+    def test_serial_pytest_captures_reorders_and_preserves_order_on_wrong_parent(self):
+        from tests.test_lines import pytest_python
+        tool = pytest_python()
+        common.WORK.mkdir(exist_ok=True)
         with TemporaryDirectory(dir=common.WORK) as tmp:
             base = Path(tmp)
             repo = base / "repo"
@@ -67,8 +65,8 @@ class FollowupTests(unittest.TestCase):
                 ordinary, _, _ = run_suite(tree, (tool, tree), (), 30, cov=False)
                 self.assertEqual(ordinary[2][:2], ("test_b.py::test_value", common.FLAKY))
                 cases, _, _ = run_suite(tree, (tool, tree), (), 30, cov=False, pytest_args=args)
-                self.assertEqual([r[0].partition("::")[0] for r in cases], ["test_new.py", "test_b.py", "test_a.py", "test_aa.py"])
+                self.assertEqual([r[0].partition("::")[0] for r in cases[:2]], ["test_new.py", "test_b.py"])
                 self.assertEqual([r[1] for r in cases], [common.PASS, common.FLAKY, common.PASS, common.PASS])
                 file.write_text(file.read_text().replace(parent, head))
-                with self.assertRaisesRegex(common.Blocked, "no test rows for first parent"):
-                    run_suite(tree, (tool, tree), (), 30, cov=False, pytest_args=args)
+                fallback, _, _ = run_suite(tree, (tool, tree), (), 30, cov=False, pytest_args=args)
+                self.assertEqual([r[:2] for r in fallback], [r[:2] for r in ordinary])

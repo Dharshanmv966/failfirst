@@ -1,33 +1,32 @@
 # FailFirst status
 
-Checkpoint through stage 4.
-
 ## Done
 
-The repository screen and pinned-environment harness are implemented. See results/feasibility_report.md for the measured dispositions.
+The editable pytest plugin captures parent-line ranges, ranks the complete serial suite and preserves collection order on a snapshot error. Round 3 measures six full-suite orders.
 
-Gate: **PIVOT**. Qualified real changes: 0. Retained mutants: 45. Per-stage ledgers and the walkthrough are available.
-
-## In progress
-
-No jobs running at this checkpoint.
+Existing evidence includes 45 retained mutants, 4 reconstructed fixes and 0 eligible native faults. Combined gate **PIVOT**.
 
 ## Next
 
-Use the non-ML pytest plugin. The combined gate is PIVOT, with 0 eligible native faults and 4 validated reconstructions. Use docs/walkthrough.md for capture and prioritization.
+Round 3 upstream measurements and Black experiments are **not yet run**.
 
-## Blockers
+Run these commands in the updated checkout on a networked Mac. The runner saves each case and each part. Repeat its command after an interruption. Use `--retry-excluded` to retry failed installations or other exclusions.
 
-See results/round2/screen.jsonl, benchmarks.jsonl and pr.jsonl for the larger-suite installation, benchmark interpreters and PR access.
-
-## Resume
-
-Replay the working demonstration from the repository root using the pinned tool environment:
+## Mac commands
 
 ```sh
-python3.12 -m spike.demo
-python3.12 -m spike.verify
-python3.12 -m spike.checkpoint 4
+cd "$HOME/Documents/ChatGPT/failfirst 2/FailFirst"
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -c spike/toolchain.txt -e .
+mkdir -p .work
+caffeinate -i python3.12 -m spike.round3 > .work/round3.log 2>&1
+tail -n 30 .work/round3.log
+python3.12 -m spike.verify && python3.12 -m spike.checkpoint 4
+git diff --stat
+git add results/round3 results/verification.jsonl results/feasibility_report.md STATUS.md
+git commit -m "Record measured Round 3 cohorts and verification"
+git push origin main
 ```
 
-To repeat the bounded source experiments, run `python3.12 -m spike.round2` first.
+Inspect the report and exclusions before committing or pushing. The fixture demo and capture/rank commands are in README.md.

@@ -21,6 +21,9 @@ def section4():
         lines += ["GitHub source acquisition failed during DNS resolution. "
                   "The named benchmark cases share that infrastructure failure. "
                   "Their replay fraction measures this batch only. No upstream test duration, coverage or recall was observed.", ""]
+    if any(r["method"] == "coverage_lines" and not r.get("line_evidence") for r in read("rankings")):
+        lines += ["Rows with missing parent ranges or diff hunks use the file fallback for coverage_lines. "
+                  "Round 3 collects new line snapshots for a paired comparison.", ""]
     for cohort, title in (("mutation", "Controlled mutations"), ("real", "Real changes")):
         lines += [f"### {title}", "",
                   "Each budget cell shows faulty-change recall followed by failing-test recall. "
@@ -29,6 +32,8 @@ def section4():
                   "|---|---:|---:|---:|---|---|---|"]
         for method in METHODS:
             group = [r for r in rows if r["cohort"] == cohort and r["method"] == method]
+            if not group:
+                continue
             r = group[0]
             cells = []
             for g in group:
@@ -47,8 +52,9 @@ def section4():
                "Ranking performance on naturally failing CI changes remains unmeasured."
                if d['decision'] == "PIVOT" and not d["real"] else
                "Interpret comparisons within the measured cohort and the gate's sample limits."), "",
-              "Every score uses the parent collection order, durations, outcomes and file coverage, plus changed filenames "
-              "from Git. Last-failed-first uses the immediately preceding parent run. Ties retain parent order. "
+              "Orders use the parent collection, timing, outcomes and coverage together with the Git diff. "
+              "The legacy file baseline preserves parent order on equal file scores. The line experiment also "
+              "uses preceding failures and durations as tie breakers before parent order. "
               "Each budget uses the floor of its fraction of the suite. Skips occupy budget slots and count as unknown. "
               "Missing or changed manifests are excluded and logged. First position is one-based.", "",
               "Coverage overlap can look strong when a mutant changes one already-covered file. Mutants share code and tests. "

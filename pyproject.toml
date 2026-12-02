@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "failfirst"
+version = "0.1.0"
+description = "Prioritize complete serial pytest suites using first-parent coverage"
+requires-python = ">=3.10"
+dependencies = ["pytest>=7", "pytest-cov>=5"]
+
+[project.entry-points.pytest11]
+failfirst = "failfirst.plugin"
+
+[tool.setuptools]
+packages = ["failfirst"]

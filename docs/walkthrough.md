@@ -1,6 +1,6 @@
 # Running and explaining FailFirst
 
-Run commands from the Git root, using Python 3.12. The experiments need git and outbound package/source access. The spike's own tests use the standard library.
+Run commands from the Git root, using Python 3.12. The experiments need git and outbound package/source access. The offline integration fixtures also require pytest and pytest-cov. Install the plugin in the test environment or use the pinned harness environment.
 
 ## Stage 1 · Establish a baseline
 
@@ -58,7 +58,7 @@ Run `python3.12 -m spike.stage4` and `python3.12 -m spike.checkpoint 4`. Open fe
 
 | Script | What it does |
 |---|---|
-| spike/metrics.py | Builds the five rankings from a parent snapshot and changed paths. Counts budget hits and inverts binomial tail probabilities for exact confidence intervals. |
+| spike/metrics.py | Builds the original five rankings and the coverage_lines ranking from parent evidence and a Git diff. Counts budget hits and inverts binomial tail probabilities for exact confidence intervals. |
 | spike/stage4.py | Builds orders before loading candidate outcomes. Confirms the source SHA of all features, scores eligible changes, separates mutation and real cohorts, and applies the supplied gate. |
 | spike/final_report.py | Formats the final baseline tables and explains denominators, dependence and the difference between one- and two-sided bounds. |
 | spike/checkpoint.py | Regenerates the report through the requested stage from the JSONL ledgers, replacing the report atomically. Also writes the current status and resume command. |
@@ -73,7 +73,7 @@ Run `python3.12 -m spike.stage4` and `python3.12 -m spike.checkpoint 4`. Open fe
 
 ## Checking the implementation
 
-Run `python3.12 -m unittest discover -v` from the Git root. The fixture suites are separate from experiment evidence. No external package is needed for these checks.
+Run `python3.12 -m unittest discover -v` from the Git root. The fixture suites are separate from experiment evidence. The Git and pytest integration tests need the installed plugin dependencies or the provisioned pinned tool environment.
 
 | Test script | What the checks exercise |
 |---|---|
@@ -89,12 +89,11 @@ An independent pinned-tool installation is attempted in a detached FailFirst wor
 
 ## Using the non-ML pytest MVP
 
-The plugin runs in a project's existing pytest environment. It moves newly collected tests to the front, then orders known tests by the number of changed files they previously covered. A failure on the previous run breaks ties. Equal scores retain pytest's collection order. It runs the complete serial suite. There is no model to train.
+The original plugin prioritized newly collected tests, then used changed-file overlap and previous failures. The current default uses the parent-line ranking described below. Both versions run the complete serial suite.
 
-**Try the checked example from the FailFirst Git root**
+**Inspect the historical live demonstration from the FailFirst Git root**
 
 ```sh
-python3.12 -m spike.demo
 cat results/round2/demo.jsonl
 ```
 
@@ -121,9 +120,9 @@ The ranking command checks the snapshot's commit against `HEAD^1`. It needs that
 |---|---|
 | spike/round2.py | Runs the time-boxed larger-suite screen, declared-interpreter probes, targeted historical replays and source-only reversed fixes. Writes the follow-up ledgers and combined gate. |
 | spike/round2_report.py | Builds the follow-up tables from the saved ledgers when checkpoint 4 is rendered. |
-| spike/prioritize.py | Implements pytest options, verifies the parent SHA and reorders the collected items in place. |
-| spike/pytest_snapshot.py | Records each test's reports, duration and coverage paths. Publishes a parent snapshot after a completed serial run. |
-| spike/demo.py | Captures a fresh snapshot on the fixed parent, then runs ordinary and prioritized pytest in separate checkouts of the same reconstructed fault. |
+| spike/prioritize.py | Compatibility loader for the installed failfirst plugin. |
+| spike/pytest_snapshot.py | Compatibility imports for failfirst/snapshot.py. |
+| spike/demo.py | Captures a fresh snapshot on the fixed parent, then runs ordinary and line-ranked pytest in separate checkouts. Fresh demo output goes to results/demo/latest.jsonl. The published Round 2 demo stays in its original ledger. |
 | tests/test_round2.py | Checks interpreter matching, gate accounting and a real two-commit pytest example in which the observed failure moves forward. |
 
 **Three things to explain in an interview**
@@ -131,3 +130,57 @@ The ranking command checks the snapshot's commit against `HEAD^1`. It needs that
 1. A historical regression is a naturally occurring faulty change. Reversing a fix keeps tests written with knowledge of the bug, which makes that experiment easier to reproduce and a different source of evidence.
 2. With coarse file coverage, hundreds of tests can touch the same file. The tie-breaker may leave their order unchanged, as the live demo illustrates.
 3. A practical speed claim needs measured time to the first failure on representative CI jobs. A better test position on a short synthetic suite gives limited evidence for that claim.
+
+## Parent-line ranking
+
+Install the plugin in the target's test environment and use the capture and rank commands in [README.md](../README.md). The `pytest11` entry point loads `failfirst/plugin.py`. For explicit legacy invocations, `spike.prioritize` registers the same plugin. Capture uses fresh pytest-cov test contexts and publishes the JSONL after teardown of every collected test. Each version-two row stores its Git-relative node ID, commit, duration, outcome, file paths and inclusive line ranges. The row count helps detect an interrupted or truncated copy.
+
+`failfirst/contexts.py` unions setup, run and teardown lines for each node ID. For example, lines 8, 9, 10 and 15 become `[[8,10],[15,15]]`. `failfirst/ranking.py` counts the distinct changed parent lines inside each test's ranges. The order is new tests first, then greatest line overlap, greatest file overlap, previous failure, shortest parent duration and original pytest order. In the file comparison only the line score is disabled. A stable sort preserves exact ties.
+
+**3 things to explain in an interview**
+
+1. Two tests can execute different branches of the same file. Only the test reaching the changed branch earns its line points.
+2. A newly collected test has no parent observation. Moving it first is an explicit rule. For known tests a shorter duration breaks a tie after the failure-history signal.
+3. Freeze the order from the diff and parent snapshot. Child outcomes label the experiment after the decision. A reached line alone cannot tell you whether an assertion will catch a fault.
+
+## Mapping a diff to covered lines
+
+`failfirst/diff.py` reads Git's zero-context patch and NUL-delimited file records from the same diff. Old paths survive renames, spaces and unusual characters. The minus side of each hunk gives its first parent line and count. Multiple hunks contribute to one set per parent path.
+
+| Hunk or file change | What contributes to the score |
+|---|---|
+| Modify or delete parent lines | Each parent line in the minus range |
+| Insert after parent line 8 | Lines 8 and 9 when present |
+| Insert at the beginning or end | Only the existing adjacent parent line |
+| Rename | Use coverage for the old path. A pure rename has file overlap only |
+| Delete a Python file | Use executed lines from the deleted parent file |
+| New file, empty parent or unmeasured code | No line hits |
+| Non-Python parent file | Ignored |
+
+**3 things to explain in an interview**
+
+1. A line number belongs to a particular revision. An insertion near the top shifts child line numbers, while the saved coverage still uses the parent coordinates.
+2. A pure insertion removes zero lines. Its two neighbours are a heuristic for which existing tests might reach the insertion. At a file boundary there may be only one neighbour.
+3. An edit during a rename still matches the previous filename. Sets prevent two nearby insertions from awarding the same parent line twice.
+
+## Keeping pytest usable on snapshot errors
+
+`failfirst/reader.py` checks the selected run against `HEAD^1`, validates required fields and verifies version-two range ordering and row count. A matching legacy snapshot supplies files, durations and outcomes. A missing file, unusable snapshot, missing first parent or failed diff leaves the collected items in their incoming order. The plugin emits one terminal warning for the serial job. Even with warnings treated as errors, the actual pytest outcomes determine the exit code.
+
+**3 things to explain in an interview**
+
+1. A wrong commit can have familiar paths and node IDs with entirely different line numbers. Exact first-parent matching protects the ranking.
+2. A valid older snapshot supports file scoring. A broken snapshot causes the plugin to keep ordinary order. Version-one rows contain no count to detect loss of entire otherwise-valid rows.
+3. The plugin prepares the complete reordered list before replacing pytest's list. A read or scoring error cannot leave a partially reordered suite. A red suite still exits red.
+
+## Running and reading Round 3
+
+`python3.12 -m spike.round3` in the updated checkout runs the Mac experiment. `spike/round3.py` selects retained cases from the ledgers, rebuilds synthetic children from recorded edit sites or reversed production paths, and caches a fresh line snapshot once per repository and parent SHA. A rebuilt child can have a different commit ID because commit metadata contributes to its SHA. The cases ledger keeps the original and actual IDs. Reconstructed tests stay at the fixed revision.
+
+The runner freezes six orders, then executes each in its own checkout. `spike/probe_plugin.py` records the actual start order and a monotonic timestamp on the first failed pytest report for each failing node. The clock starts at test-process launch and includes startup, collection and setup. A case enters the paired comparison only if manifests and outcomes match across all six orders, the parent passed its failing tests and any previously recorded failure IDs agree. A timeout, survivor or ordering discrepancy is recorded as an exclusion.
+
+Black's ordinary suite screen records collection size and minutes for release 24.8.0. Its isolated install includes the daemon and Jupyter extras. After a successful install, the runner samples three seeded mutation sites on the release and attempts two predeclared source reversals. Black mutants and reversals have their own tables. Empty native cohorts have undefined recall. A warm dependency cache, a fixed method execution order and a single timed run per method limit wall-clock comparisons.
+
+Each case is written atomically. Each part saves a checkpoint and refreshes scores and aggregates. The part limits are 60 minutes for existing mutants, 30 each for reconstructed and native faults, 15 for Black screening and 60 each for the Black cohorts. Install and suite subprocesses also have individual timeouts. Rerun the same command to resume untouched cases. Add `--retry-excluded` to repeat failures. One writer owns the ledger at a time.
+
+`spike/round3_report.py` reads those ledgers at checkpoint 4. The report separates change-level and test-level recall at each floor-rounded budget and gives two-sided exact binomial intervals, median first-failure position and median elapsed seconds. `tests/test_lines.py` exercises live capture, fallback and the branch demo. `tests/test_round3.py` executes the six-order pipeline on a throwaway fixture, including exclusion and resume. Fixture data never enters the upstream results.

@@ -104,7 +104,7 @@ The full gate requires at least 40 independent real faulty changes from 2 reposi
 
 The gate selects the non-ML prioritizer. Ranking performance on naturally failing CI changes remains unmeasured.
 
-Every score uses the parent collection order, durations, outcomes and file coverage, plus changed filenames from Git. Last-failed-first uses the immediately preceding parent run. Ties retain parent order. Each budget uses the floor of its fraction of the suite. Skips occupy budget slots and count as unknown. Missing or changed manifests are excluded and logged. First position is one-based.
+Orders use the parent collection, timing, outcomes and coverage together with the Git diff. The legacy file baseline preserves parent order on equal file scores. The line experiment also uses preceding failures and durations as tie breakers before parent order. Each budget uses the floor of its fraction of the suite. Skips occupy budget slots and count as unknown. Missing or changed manifests are excluded and logged. First position is one-based.
 
 Coverage overlap can look strong when a mutant changes one already-covered file. Mutants share code and tests. Related commits and multiple failing tests on a single change also violate simple independence assumptions. The requested binomial intervals are descriptive under those dependencies.
 
@@ -112,7 +112,7 @@ Precision illustration, separate from observations: with 50/50 detections, the 9
 
 Machine-readable sources: `rankings.jsonl` (per change), `metrics.jsonl` (aggregates), and `decision.jsonl` (gate, thresholds and precision illustration).
 
-Offline engineering checks: 19 run, 0 failures, 0 errors, 0 skipped. Schema and gate checks: verified. These checks use local fixtures and contribute no experiment samples. See `verification.jsonl`.
+Offline engineering checks: 29 run, 0 failures, 0 errors, 0 skipped. Schema and gate checks: verified. These checks use local fixtures and contribute no experiment samples. See `verification.jsonl`.
 
 ## Targeted follow-up
 
@@ -127,9 +127,9 @@ The execution time limit was 12 minutes. Selected actual commits immediately pre
 | BugsInPy PySnooper-1 | CPython 3.8.1, interpreter_unavailable |
 | BugsInPy tqdm-1 | CPython 3.6.9, interpreter_unavailable |
 | Larger suite, psf/black 24.8.0 | collection_error. Runtime unmeasured. |
-| PR heads | 0 identified, gh_unavailable |
+| PR heads | 4 identified, queried |
 
-Combined completion is 36/43 unique real attempts (83.7%). A retried benchmark case contributes once, with its latest result. A complete suite with a changed manifest can count as a completed replay and still be excluded from rankings.
+Combined completion is 36/47 unique real attempts (76.6%). A retried benchmark case contributes once, with its latest result. A complete suite with a changed manifest can count as a completed replay and still be excluded from rankings.
 
 ### Reconstructed fixes
 
@@ -139,7 +139,7 @@ Budget cells show change-level hits/total and two-sided 95% exact intervals. The
 |---|---:|---|---|---|
 | original | 277.0 | 1/4 [0.6%, 80.6%] | 2/4 [6.8%, 93.2%] | 2/4 [6.8%, 93.2%] |
 | seeded random | 312.5 | 0/4 [0.0%, 60.2%] | 0/4 [0.0%, 60.2%] | 2/4 [6.8%, 93.2%] |
-| fastest first | 421.5 | 0/4 [0.0%, 60.2%] | 1/4 [0.6%, 80.6%] | 2/4 [6.8%, 93.2%] |
+| fastest first | 382.0 | 0/4 [0.0%, 60.2%] | 1/4 [0.6%, 80.6%] | 1/4 [0.6%, 80.6%] |
 | last failed first | 277.0 | 1/4 [0.6%, 80.6%] | 2/4 [6.8%, 93.2%] | 2/4 [6.8%, 93.2%] |
 | coverage overlap | 277.0 | 1/4 [0.6%, 80.6%] | 2/4 [6.8%, 93.2%] | 2/4 [6.8%, 93.2%] |
 
@@ -149,3 +149,7 @@ These fixes come from one project and touch the same production file. File cover
 - Live pytest, prioritized: first failure at 40/634, full suite 1.44s. Outcomes match original: True.
 
 Sources: `round2/changes.jsonl`, `benchmarks.jsonl`, `screen.jsonl`, `pr.jsonl`, `scores.jsonl`, `metrics.jsonl`, `demo.jsonl` and `decision.jsonl`, all under `results/round2/`.
+
+## Round 3
+
+not yet run

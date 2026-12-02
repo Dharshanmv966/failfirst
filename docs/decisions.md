@@ -24,3 +24,11 @@ Use exact benchmark Python versions. The earlier fallback on the three Black cas
 Keep source-only reversed fixes under the mutation provenance with a separate reverted_fix cohort. They count toward neither the ordinary AST mutant threshold nor the real-change threshold. The follow-up gate deduplicates retried benchmark cases and native commit identities across rounds. Source-specific outcomes and runtime blockers are in results/round2/.
 
 Ship the serial non-ML pytest ordering plugin under the PIVOT gate. New tests run first, then known tests by file overlap and last observed failure. Preserve collection order for ties. The smoke case is the first qualifying reconstruction in the predefined list.
+
+## Line ranking and Round 3
+
+The supplied workspace was empty. The working checkout was cloned locally from the user's existing repository at ~/failfirst/failfirst. Its outstanding Round 2 evidence was copied and committed separately so the new work builds on the user's actual measurements.
+
+Version-two snapshots use inclusive ranges and a per-run row count. Insertions anchor to existing parent neighbours, including a single neighbour at a boundary. The package uses the same sort key for the two live coverage rankings and the paired Round 3 comparison. Historical file-only stage ledgers retain their original tie ordering. The gate thresholds and the earlier observations are independent of this upgrade.
+
+Round 3 includes only complete paired cases and rebuilds ephemeral mutant commits from the recorded AST edit. One full timed run per order keeps the Mac batch bounded. Repeating the failing suite across orders checks reproducibility. Three seeded Black mutation sites and two pinned pre-release fixes are a bounded exploratory sample. Install Black with daemon and Jupyter extras because the previous Black screen could not import aiohttp. Keep all Black results separate. The upstream runs require the Mac's network access and are not yet run here.

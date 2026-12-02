@@ -34,17 +34,23 @@ def prepare(tree):
     return py, target
 
 
-def run_suite(tree, env, roots, timeout, *, cov=True, pytest_args=()):
+def run_suite(tree, env, roots, timeout, *, cov=True, pytest_args=(), frozen_order=None, timings=None):
     py, target = env
     with tempfile.TemporaryDirectory(dir=WORK) as tmp:
         out = Path(tmp)
         xml, order = out / "suite.xml", out / "order.json"
-        args = [py, "-m", "pytest", "-q", "-o", "addopts=", "-o", "junit_family=xunit2",
+        args = [py, "-m", "pytest", "--rootdir", tree, "-q", "-o", "addopts=", "-o", "junit_family=xunit2",
                 "-p", "probe_plugin", "--junitxml", xml]
-        extra = dict(PATH=str(py.parent) + ":/usr/bin:/bin:/opt/homebrew/bin", VIRTUAL_ENV=str(py.parent.parent),
+        extra = dict(PATH=str(py.parent) + ":" + str(target / "bin") + ":/usr/bin:/bin:/opt/homebrew/bin", VIRTUAL_ENV=str(py.parent.parent),
                      PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", FAILFIRST_ORDER=str(order),
                      PYTHONPATH=":".join(map(str, [tree / "src", tree, ROOT / "spike", target])),
                      COVERAGE_FILE=str(out / ".coverage"), PYTHONHASHSEED="0")
+        if frozen_order is not None:
+            plan = out / "plan.json"
+            plan.write_text(json.dumps(frozen_order))
+            extra["FAILFIRST_PLAN"] = str(plan)
+        if timings is not None:
+            extra["FAILFIRST_CLOCK"] = str(out / "clock.json")
         if cov:
             args += ["-p", "pytest_cov.plugin", "--cov-context=test", "--cov-report="]
             for root in roots:
@@ -54,15 +60,21 @@ def run_suite(tree, env, roots, timeout, *, cov=True, pytest_args=()):
             args.extend(pytest_args)
             extra["PYTHONPATH"] += ":" + str(ROOT)
         start = time.monotonic()
+        extra["FAILFIRST_START"] = str(start)
         command(args, tree, timeout, "collection_error", extra=extra, allowed=(0, 1))
         wall = time.monotonic() - start
         if not xml.exists() or not order.exists():
             raise Blocked("collection_error", "Missing pytest evidence")
         cases = parse_junit(xml, json.loads(order.read_text()))
+        if timings is not None:
+            clock = json.loads((out / "clock.json").read_text())
+            if clock["executed"] != [node for node, _, _ in cases]:
+                raise Blocked("order_mismatch", "Execution order differs from collection")
+            timings.update(clock["failed_at_s"])
         coverage = {}
         if cov:
-            path = command([py, ROOT / "spike/export_coverage.py", out / ".coverage", tree, *roots],
-                           tree, 60, "coverage_error")
+            path = command([py, "-m", "spike.export_coverage", out / ".coverage", tree, *roots],
+                           tree, 60, "coverage_error", extra={"PYTHONPATH": str(ROOT)})
             coverage = json.loads(path.read_text())
             if not any(coverage.get(node) for node, _, _ in cases):
                 raise Blocked("coverage_error", "No measured context matched a collected test")
@@ -79,8 +91,10 @@ def revision(repo, ref):
 def evidence(meta, cases, coverage, wall):
     yield record("suite", **meta, wall_s=wall, minutes=wall / 60)
     for i, (node, label, duration) in enumerate(cases):
+        paths = coverage.get(node, {})
+        ranges = dict(schema_version=2, snapshot_size=len(cases), lines=paths) if coverage and isinstance(paths, dict) else {}
         yield record("test", **meta, test_id=node, outcome=label, duration_s=duration,
-                     order=i, files=sorted(coverage.get(node, [])))
+                     order=i, files=sorted(paths), **ranges)
 
 
 def license_evidence(tree):

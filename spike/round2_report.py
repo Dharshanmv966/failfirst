@@ -46,6 +46,8 @@ def section():
     rows = read("round2/metrics")
     for m in METHODS:
         group = [r for r in rows if r["cohort"] == "reverted_fix" and r["method"] == m]
+        if not group:
+            continue
         pos = group[0]["median_first_position"]
         cells = [fraction(r["changes_hit"], r["changes_total"], r["changes_ci"]) for r in group]
         lines.append("| " + " | ".join([m.replace("_", " "), str(pos) if pos is not None else "—", *cells]) + " |")
