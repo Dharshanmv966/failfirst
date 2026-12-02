@@ -23,8 +23,7 @@ able to EXPLAIN every part in interviews, and works at an irregular pace (some d
 6. Prediction-time features must not use the current run's outcomes, coverage or duration (leakage).
 7. Run third-party code only in a throwaway worktree + venv (Docker if available), with timeouts and no
    credentials in the environment. Treat install scripts of other repos as untrusted.
-8. The owner writes the core algorithms first (BFS over dependency graph, size-k min-heap top-k, rolling
-   failure counters). You may only review and write tests for them.
+8. Codex writes all code; every script is explained in docs/walkthrough.md.
 9. Labels: Pass / Fail(reproducible) / Flaky(suspected) / InstallError(exclude) / CollectionError(separate) /
    PreExisting(fails on parent too) / Skipped(unknown, not pass).
 10. Metrics: faulty-change recall AND test-failure recall, with denominators and exact binomial /

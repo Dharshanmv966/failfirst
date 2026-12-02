@@ -1,0 +1,100 @@
+"""Prepare one checkout, run the full suite and read pytest evidence."""
+import argparse
+import json
+import math
+from pathlib import Path
+import tempfile
+import time
+from xml.etree import ElementTree
+from spike.common import (Blocked, CANDIDATES, Checkout, FLAKY, PASS, ROOT, SKIP, WORK,
+                          command, git, mirror, python_env, record, save)
+
+
+def parse_junit(path, order):
+    tests = {}
+    for case in ElementTree.parse(path).iter("testcase"):
+        prop = case.find("./properties/property[@name='failfirst_nodeid']")
+        if prop is None or prop.get("value") in tests:
+            raise Blocked("collection_error", "JUnit case has missing or duplicate pytest node ID")
+        failures = case.find("failure") is not None or case.find("error") is not None
+        label = FLAKY if failures else SKIP if case.find("skipped") is not None else PASS
+        tests[prop.get("value")] = (label, float(case.get("time", 0)))
+    if not tests or set(tests) != set(order) or len(order) != len(tests):
+        raise Blocked("collection_error", "Incomplete suite or duplicate collection IDs")
+    return [(key, *tests[key]) for key in order]
+
+
+def prepare(tree):
+    py = python_env(tree)
+    # Install the revision itself into a private target. Run source from this checkout.
+    target = tree / ".failfirst-installed"
+    command([py, "-m", "pip", "install", "--no-deps", "--no-build-isolation",
+             "--no-index", "--target", target, "."], tree, 120, "install_error")
+    return py, target
+
+
+def run_suite(tree, env, roots, timeout, *, cov=True):
+    py, target = env
+    with tempfile.TemporaryDirectory(dir=WORK) as tmp:
+        out = Path(tmp)
+        xml, order = out / "suite.xml", out / "order.json"
+        args = [py, "-m", "pytest", "-q", "-o", "addopts=", "-o", "junit_family=xunit2",
+                "-p", "probe_plugin", "--junitxml", xml]
+        extra = dict(PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", FAILFIRST_ORDER=str(order),
+                     PYTHONPATH=":".join(map(str, [tree / "src", tree, ROOT / "spike", target])),
+                     COVERAGE_FILE=str(out / ".coverage"), PYTHONHASHSEED="0")
+        if cov:
+            args += ["-p", "pytest_cov.plugin", "--cov-context=test", "--cov-report="]
+            for root in roots:
+                module = root.removeprefix("src/").removesuffix(".py").replace("/", ".")
+                args += ["--cov", module]
+        start = time.monotonic()
+        command(args, tree, timeout, "collection_error", extra=extra, allowed=(0, 1))
+        wall = time.monotonic() - start
+        if not xml.exists() or not order.exists():
+            raise Blocked("collection_error", "Missing pytest evidence")
+        cases = parse_junit(xml, json.loads(order.read_text()))
+        coverage = {}
+        if cov:
+            path = command([py, ROOT / "spike/export_coverage.py", out / ".coverage", tree, *roots],
+                           tree, 60, "coverage_error")
+            coverage = json.loads(path.read_text())
+            if not any(coverage.get(node) for node, _, _ in cases):
+                raise Blocked("coverage_error", "No measured context matched a collected test")
+        return cases, coverage, wall
+
+
+def revision(repo, ref):
+    bare = mirror(repo)
+    sha = git(["rev-parse", "--verify", ref + "^{commit}"], bare)
+    parents = git(["show", "-s", "--format=%P", sha], bare).split()
+    return bare, sha, parents[0] if parents else None
+
+
+def evidence(meta, cases, coverage, wall):
+    yield record("suite", **meta, wall_s=wall, minutes=wall / 60)
+    for i, (node, label, duration) in enumerate(cases):
+        yield record("test", **meta, test_id=node, outcome=label, duration_s=duration,
+                     order=i, files=sorted(coverage.get(node, [])))
+
+
+def baseline(repo, ref):
+    bare, sha, parent = revision(repo, ref)
+    with Checkout(bare, sha) as tree:
+        env = prepare(tree)
+        rows = []
+        timeout = 120
+        for run in ("base1", "base2"):
+            cases, coverage, wall = run_suite(tree, env, CANDIDATES[repo][1], timeout)
+            rows.extend(evidence(dict(repo=repo, commit_sha=sha, parent_sha=parent,
+                                      source="historical", run_id=run), cases, coverage, wall))
+            timeout = 3 * wall
+        return rows
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("repo", choices=CANDIDATES)
+    p.add_argument("commit")
+    args = p.parse_args()
+    save("manual/" + args.repo.replace("/", "_"), baseline(args.repo, args.commit))
