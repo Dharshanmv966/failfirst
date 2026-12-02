@@ -69,3 +69,47 @@ The denominator includes named cases blocked during acquisition. The historical 
 | pr | 0 identified | gh_unavailable |
 
 Replay success requires complete parent and candidate suites plus a repeat when needed. A green replay can succeed without discovering a fault. See `real_attempts.jsonl` and `real_scope.jsonl`.
+
+## Stage 4 · Baselines and decision
+
+**PIVOT** under the owner's judgment thresholds. Eligible real faulty changes: 0, contributing repositories: 0, kept mutants: 45. End-to-end real replay success (two-sided exact interval): 30/33 [75.7%, 98.1%].
+
+### Controlled mutations
+
+Each budget cell shows faulty-change recall followed by failing-test recall. Fractions give hits/eligible units, with two-sided exact intervals. A dash indicates an empty denominator.
+
+| Ranking | Changes | Median first position | Median suite % to first | 10% | 25% | 50% |
+|---|---:|---:|---:|---|---|---|
+| original | 45 | 23 | 71.9% | 7/45 [6.5%, 29.5%] / 10/105 [4.7%, 16.8%] | 17/45 [23.8%, 53.5%] / 27/105 [17.7%, 35.2%] | 22/45 [33.7%, 64.2%] / 53/105 [40.5%, 60.4%] |
+| seeded random | 45 | 22 | 68.8% | 4/45 [2.5%, 21.2%] / 4/105 [1.0%, 9.5%] | 8/45 [8.0%, 32.1%] / 18/105 [10.5%, 25.7%] | 8/45 [8.0%, 32.1%] / 35/105 [24.4%, 43.2%] |
+| fastest first | 45 | 19 | 59.4% | 9/45 [9.6%, 34.6%] / 9/105 [4.0%, 15.6%] | 18/45 [25.7%, 55.7%] / 21/105 [12.8%, 28.9%] | 21/45 [31.7%, 62.1%] / 30/105 [20.2%, 38.2%] |
+| last failed first | 45 | 23 | 71.9% | 7/45 [6.5%, 29.5%] / 10/105 [4.7%, 16.8%] | 17/45 [23.8%, 53.5%] / 27/105 [17.7%, 35.2%] | 22/45 [33.7%, 64.2%] / 53/105 [40.5%, 60.4%] |
+| coverage overlap | 45 | 3 | 9.4% | 26/45 [42.2%, 72.3%] / 31/105 [21.0%, 39.2%] | 36/45 [65.4%, 90.4%] / 52/105 [39.6%, 59.5%] | 41/45 [78.8%, 97.5%] / 81/105 [67.9%, 84.8%] |
+
+### Real changes
+
+Each budget cell shows faulty-change recall followed by failing-test recall. Fractions give hits/eligible units, with two-sided exact intervals. A dash indicates an empty denominator.
+
+| Ranking | Changes | Median first position | Median suite % to first | 10% | 25% | 50% |
+|---|---:|---:|---:|---|---|---|
+| original | 0 | — | — | — / — | — / — | — / — |
+| seeded random | 0 | — | — | — / — | — / — | — / — |
+| fastest first | 0 | — | — | — / — | — / — | — / — |
+| last failed first | 0 | — | — | — / — | — / — | — / — |
+| coverage overlap | 0 | — | — | — / — | — / — | — / — |
+
+### Interpretation
+
+The full gate requires at least 40 independent real faulty changes from 2 repositories and 50% replay success. The adjusted gate requires 10–39 real changes and at least 50 mutants. All other outcomes lead to PIVOT.
+
+The next defensible implementation is a non-ML prioritizer. Restoring acquisition and repeating this spike could change the gate. This run gives no estimate of performance on real CI failures.
+
+Every score uses the parent collection order, durations, outcomes and file coverage, plus changed filenames from Git. Last-failed-first uses the immediately preceding parent run. Ties retain parent order. Each budget uses the floor of its fraction of the suite. Skips occupy budget slots and count as unknown. Missing or changed manifests are excluded and logged. First position is one-based.
+
+Coverage overlap can look strong when a mutant changes one already-covered file. Mutants share code and tests. Related commits and multiple failing tests on a single change also violate simple independence assumptions. The requested binomial intervals are descriptive under those dependencies.
+
+Precision illustration, separate from observations: with 50/50 detections, the 95% *one-sided* exact lower bound is 94.18%. The lower endpoint of the *two-sided* interval used in the tables is 92.89%.
+
+Machine-readable sources: `rankings.jsonl` (per change), `metrics.jsonl` (aggregates), and `decision.jsonl` (gate, thresholds and precision illustration).
+
+Offline engineering checks: 16 run, 0 failures, 0 errors, 0 skipped. Schema and gate checks: verified. These checks use local fixtures and contribute no experiment samples. See `verification.jsonl`.

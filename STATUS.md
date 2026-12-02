@@ -1,10 +1,12 @@
 # FailFirst status
 
-Checkpoint through stage 3.
+Checkpoint through stage 4.
 
 ## Done
 
 The repository screen and pinned-environment harness are implemented. See results/feasibility_report.md for the measured dispositions.
+
+Gate: **PIVOT**. Qualified real changes: 0. Retained mutants: 45. Per-stage ledgers and the walkthrough are available.
 
 ## In progress
 
