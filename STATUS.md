@@ -1,6 +1,6 @@
 # FailFirst status
 
-Checkpoint through stage 2.
+Checkpoint through stage 3.
 
 ## Done
 

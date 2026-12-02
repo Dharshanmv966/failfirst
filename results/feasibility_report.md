@@ -24,3 +24,48 @@ Target 60. Generated 60, retained 45. Status: completed.
 | Proven equivalent | Unmeasured |
 
 A surviving mutant can expose a gap in the tests or preserve behavior. A passing suite alone cannot distinguish those cases. Source: `mutation_summary.jsonl`.
+
+## Stage 3 · Real changes
+
+Completed 30/33 enumerated real-case replays. Replay success 90.9%.
+The denominator includes named cases blocked during acquisition. The historical window contributes only identifiable commits.
+
+| Source | Attempted unit | Disposition |
+|---|---|---|
+| bugsinpy | black-1 | install_error |
+| bugsinpy | black-2 | install_error |
+| bugsinpy | black-3 | install_error |
+| historical | kjd_idna-33a8f7bb07b9082936fca7784afad4552ec53f9f | no_detected_failure |
+| historical | kjd_idna-acb8c4a4f72f0c1af5f5a4d140471920544a668a | no_detected_failure |
+| historical | kjd_idna-2eb16d3ca7ad60f160c6aabebfa199763a8da907 | no_detected_failure |
+| historical | kjd_idna-21888f3dfd850edaeee9e80e66f52f2ee83f3b9c | no_detected_failure |
+| historical | kjd_idna-f26d3060e6a9b7979748cfa4a3dec4206a846214 | no_detected_failure |
+| historical | kjd_idna-974e86427c8a4587247a2454bddf276879339a48 | no_detected_failure |
+| historical | kjd_idna-60a0a4cb61ec6834d74306bd8a1fa46daac94c98 | no_detected_failure |
+| historical | kjd_idna-d516b874c3388047934938a500c7488d52c4e067 | no_detected_failure |
+| historical | kjd_idna-1b121483ed04d9576a1291758f537e1318cddc8b | no_detected_failure |
+| historical | kjd_idna-cd58a23173d2b0a40b95ee680baf3e59e8d33966 | no_detected_failure |
+| historical | kjd_idna-c1b3154939907fab67c5754346afaebe165ce8e6 | no_detected_failure |
+| historical | kjd_idna-1d365e17e10d72d0b7876316fc7b9ca0eebdd38d | no_detected_failure |
+| historical | kjd_idna-5b78296662ffd3296e555f0e75a61b132c0ee6c4 | no_detected_failure |
+| historical | kjd_idna-dd2a815911d52eea590940c4cff5dc8114e065e3 | no_detected_failure |
+| historical | kjd_idna-0ba2f992c3fab050059821c796fa668c7e555493 | no_detected_failure |
+| historical | kjd_idna-0ab935ae9d138dce7fd480b0e260b8354884dd04 | no_detected_failure |
+| historical | kjd_idna-613bdde233107a84958e5aa1174068f88728829a | no_detected_failure |
+| historical | kjd_idna-12d4dd133964b84a5b67d3b99b78d38be0c696c5 | no_detected_failure |
+| historical | kjd_idna-a87e2b6fd38b4c42d6ab3cdc0cb820ac4c6218dc | no_detected_failure |
+| historical | kjd_idna-1f613c53c6c725c76431671451a92f48e7a2e917 | no_detected_failure |
+| historical | kjd_idna-a2b41c386e8e973757c69648a431d32f8ba4db69 | no_detected_failure |
+| historical | kjd_idna-28c7c9e250c81c41cbce34e2f5b684345367c486 | no_detected_failure |
+| historical | kjd_idna-6614f3fecdd472131f5ea873270bea1b617bce9a | no_detected_failure |
+| historical | kjd_idna-7b49ee825c1d1830ef5626b8b074917d018bd890 | no_detected_failure |
+| historical | kjd_idna-3a26791ede770443bb5e2133027dc57454ee0570 | no_detected_failure |
+| historical | kjd_idna-d5b76966c9160c4b1dead9d1640da8e9e66afe8a | no_detected_failure |
+| historical | kjd_idna-a1fd16821734235fb6ce4e0283a49a71d61535d2 | no_detected_failure |
+| historical | kjd_idna-c43ac75cf649511c3d593164a32a3ff9cd0cdcd1 | no_detected_failure |
+| historical | kjd_idna-3eef1680132907e90afb0feb29136f6895001f3c | no_detected_failure |
+| historical | kjd_idna-729225d8b0c58bc66bb38d1d0faf281a757ece59 | no_detected_failure |
+| historical | 30 identified | completed |
+| pr | 0 identified | gh_unavailable |
+
+Replay success requires complete parent and candidate suites plus a repeat when needed. A green replay can succeed without discovering a fault. See `real_attempts.jsonl` and `real_scope.jsonl`.
