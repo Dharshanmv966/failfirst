@@ -51,3 +51,38 @@ Run `python3.12 -m spike.stage3`. The stage has a hard four-hour budget. Each at
 1. A buggy revision in a benchmark may already have the same bug on its Git parent. A fixed-versus-buggy control verifies a symptom, while parent replay checks whether the sampled change introduced it.
 2. A regression test written after a fix can reveal a real bug. Its future coverage would leak information into a simulated CI decision.
 3. Acquisition failure, collection failure, pre-existing failure and a completed green replay have different meanings. Count them separately and define the replay denominator.
+
+## Stage 4 · Rank tests and make the decision
+
+Run `python3.12 -m spike.stage4` and `python3.12 -m spike.checkpoint 4`. Open feasibility_report.md alongside decision.jsonl. For an entire repeat, including local stage commits, use the background command in STATUS.md.
+
+| Script | What it does |
+|---|---|
+| spike/metrics.py | Builds the five rankings from a parent snapshot and changed paths. Counts budget hits and inverts binomial tail probabilities for exact confidence intervals. |
+| spike/stage4.py | Builds orders before loading candidate outcomes. Confirms the source SHA of all features, scores eligible changes, separates mutation and real cohorts, and applies the supplied gate. |
+| spike/final_report.py | Formats the final baseline tables and explains denominators, dependence and the difference between one- and two-sided bounds. |
+| spike/checkpoint.py | Regenerates the report through the requested stage from the JSONL ledgers, replacing the report atomically. Also writes the current status and resume command. |
+| spike/verify.py | Checks the JSONL schema, test observations and gate counts, runs the offline tests, and records verification.jsonl. Rerun with `python3.12 -m spike.verify`. |
+| spike/run.py | Runs the tests, stage and checkpoint in order, logs output under .work, and commits changed report/status outputs locally. Use `--from-stage N` to restart with earlier prerequisite ledgers intact. |
+
+### Three things to explain in an interview
+
+1. Give the predictor the diff and the parent snapshot. It can prioritize a test that covered the changed file yesterday. Today's failing tests are the answer key and are loaded only after the order is frozen.
+2. Suppose a suite has twenty tests and failures rank second and eleventh. At a ten-percent budget you run two tests. You catch the change (one of one), catch half the failing tests (one of two), and consume ten percent of the suite to reach the first failure. This is a worked teaching example.
+3. A perfect small sample still allows future misses. A one-sided lower bound answers how low recall could be, while a two-sided interval also reserves probability for the other tail. Grouping failures by change avoids counting one bug several times.
+
+## Checking the implementation
+
+Run `python3.12 -m unittest discover -v` from the Git root. The fixture suites are separate from experiment evidence. No external package is needed for these checks.
+
+| Test script | What the checks exercise |
+|---|---|
+| tests/test_stage1.py | Exact JUnit IDs and skip/error labels, collection order, coverage paths, baseline stability, real Git worktree cleanup, subprocess timeout, environment and JSONL persistence. |
+| tests/test_stage2.py | Four mutation families, Unicode offsets, valid syntax, deterministic sampling, reproduction, pre-existing failures, skips and changed manifests. |
+| tests/test_stage3.py | Real Git first-parent enumeration and checkout/diff, controlled replay classification, and named benchmark exclusions. |
+| tests/test_stage4.py | All rankings, budget rounding, candidate-feature isolation, known binomial endpoints, duplicate removal and gate boundaries. |
+| tests/test_batch.py | Connects the screen, mutation commit, full-suite call boundary and retention logic using a fixture Git repository. Also checks preservation of partial runs and the benchmark control protocol. |
+
+The empty __init__.py files mark Python packages. toolchain.txt pins the shared Python dependencies. A clean tool venv is prepared once per interpreter version and lockfile content. Detached source trees and large process logs are temporary. The committed results retain exclusions even if no source tree could be fetched.
+
+An independent pinned-tool installation is attempted in a detached FailFirst worktree even if source acquisition fails. Its outcome and Python version are in toolchain.jsonl. The harness checks for the expected license text and saves its checksum when it reaches a candidate checkout.

@@ -22,6 +22,8 @@ def alternatives(node):
                 alt.ops[i] = REPLACEMENTS[type(op)]()
                 yield "comparison", node, alt
     elif isinstance(node, (ast.BinOp, ast.BoolOp)) and type(node.op) in REPLACEMENTS:
+        if isinstance(node, ast.BoolOp) and len(node.values) != 2:
+            return
         alt = copy.deepcopy(node)
         alt.op = REPLACEMENTS[type(node.op)]()
         yield "boolean" if isinstance(node, ast.BoolOp) else "arithmetic", node, alt

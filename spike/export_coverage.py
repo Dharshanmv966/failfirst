@@ -9,7 +9,7 @@ def export(data, checkout, roots):
     files = {}
     for name in data.measured_files():
         path = Path(name).resolve()
-        if not path.is_relative_to(checkout):
+        if checkout not in path.parents:
             continue
         rel = path.relative_to(checkout).as_posix()
         if not any(rel == root or rel.startswith(root + "/") for root in roots):

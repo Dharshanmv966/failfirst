@@ -1,8 +1,8 @@
 """Prepare one checkout, run the full suite and read pytest evidence."""
 import argparse
 import json
-import math
 from pathlib import Path
+import hashlib
 import tempfile
 import time
 from xml.etree import ElementTree
@@ -29,7 +29,8 @@ def prepare(tree):
     # Install the revision itself into a private target. Run source from this checkout.
     target = tree / ".failfirst-installed"
     command([py, "-m", "pip", "install", "--no-deps", "--no-build-isolation",
-             "--no-index", "--target", target, "."], tree, 120, "install_error")
+             "--no-index", "--no-compile", "--target", target, "."], tree, 120, "install_error",
+            extra={"PATH": str(py.parent) + ":/usr/bin:/bin:/opt/homebrew/bin", "VIRTUAL_ENV": str(py.parent.parent)})
     return py, target
 
 
@@ -40,7 +41,8 @@ def run_suite(tree, env, roots, timeout, *, cov=True):
         xml, order = out / "suite.xml", out / "order.json"
         args = [py, "-m", "pytest", "-q", "-o", "addopts=", "-o", "junit_family=xunit2",
                 "-p", "probe_plugin", "--junitxml", xml]
-        extra = dict(PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", FAILFIRST_ORDER=str(order),
+        extra = dict(PATH=str(py.parent) + ":/usr/bin:/bin:/opt/homebrew/bin", VIRTUAL_ENV=str(py.parent.parent),
+                     PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", FAILFIRST_ORDER=str(order),
                      PYTHONPATH=":".join(map(str, [tree / "src", tree, ROOT / "spike", target])),
                      COVERAGE_FILE=str(out / ".coverage"), PYTHONHASHSEED="0")
         if cov:
@@ -78,18 +80,34 @@ def evidence(meta, cases, coverage, wall):
                      order=i, files=sorted(coverage.get(node, [])))
 
 
+def license_evidence(tree):
+    for path in sorted(tree.iterdir()):
+        if path.is_file() and path.name.lower().startswith(("license", "licence", "copying")):
+            raw = path.read_bytes()
+            body = " ".join(raw.decode(errors="replace").lower().split())
+            if "permission is hereby granted" in body:
+                family = "MIT-style"
+            elif "redistribution and use in source and binary forms" in body:
+                family = "BSD-style"
+            else:
+                continue
+            return dict(license_file=path.name, license_family=family,
+                        license_sha256=hashlib.sha256(raw).hexdigest())
+    raise Blocked("license_unverified", "Expected MIT or BSD license text in release")
+
+
 def baseline(repo, ref):
     bare, sha, parent = revision(repo, ref)
     with Checkout(bare, sha) as tree:
+        yield record("release", repo=repo, source="historical", commit_sha=sha, parent_sha=parent,
+                     run_id="screen", **license_evidence(tree))
         env = prepare(tree)
-        rows = []
         timeout = 120
         for run in ("base1", "base2"):
             cases, coverage, wall = run_suite(tree, env, CANDIDATES[repo][1], timeout)
-            rows.extend(evidence(dict(repo=repo, commit_sha=sha, parent_sha=parent,
-                                      source="historical", run_id=run), cases, coverage, wall))
+            yield from evidence(dict(repo=repo, commit_sha=sha, parent_sha=parent,
+                                      source="historical", run_id=run), cases, coverage, wall)
             timeout = 3 * wall
-        return rows
 
 
 if __name__ == "__main__":

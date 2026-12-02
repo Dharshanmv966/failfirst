@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import shutil
 import sys
+import time
 from spike.common import (Blocked, COLLECT, Checkout, ENV_LOCK, INSTALL, WORK, command,
                           git, mirror, record)
 from spike.history import replay
@@ -52,6 +53,7 @@ def confirm_case(bare, info, case_dir, py):
     """A clean fixed control, then two buggy trigger runs in fresh checkouts."""
     paths = trigger_paths(info)
     outputs = []
+    timeout = 120
     for rev in ("fixed_commit_id", "buggy_commit_id", "buggy_commit_id"):
         with Checkout(bare, info[rev]) as tree:
             git(["checkout", info["fixed_commit_id"], "--", *map(str, paths)], tree)
@@ -60,7 +62,10 @@ def confirm_case(bare, info, case_dir, py):
                     shutil.copyfile(case_dir / rel, tree / rel)
             _, env = prep(tree, py, case_dir)
             try:
-                command(["/bin/bash", "-e", case_dir / "run_test.sh"], tree, 120, "trigger_nonzero", extra=env)
+                start = time.monotonic()
+                command(["/bin/bash", "-e", case_dir / "run_test.sh"], tree, timeout, "trigger_nonzero", extra=env)
+                if not outputs:
+                    timeout = 3 * (time.monotonic() - start)
                 outputs.append("pass")
             except Blocked as exc:
                 if exc.reason != "trigger_nonzero":
@@ -97,6 +102,13 @@ def attempt(number, catalog=None, catalog_error=None):
             if extra["trigger_runs"] != ["pass", "fail", "fail"]:
                 raise Blocked("benchmark_not_reproduced", str(extra["trigger_runs"]))
             # Future regression-test transplants never become ranking features.
+            version_text = extra["actual_python"].split()[1].split(".")
+            modern = tuple(map(int, version_text[:2])) >= (3, 9)
+            tools = ["pytest-cov==6.0.0", "coverage==7.6.12"] if modern else ["pytest-cov==2.12.1", "coverage==5.5"]
+            # Constrain the benchmark's existing versions when adding measurement tools.
+            constraints = command([py, "-m", "pip", "freeze"], catalog_tree, 30, "install_error")
+            command([py, "-m", "pip", "install", "--retries", "1", "-c", constraints, *tools],
+                    catalog_tree, 180, "install_error")
             roots = ("black.py", "src/black", "blib2to3")
             result = replay(bare, REPO, sha, parent, roots, 120, "bugsinpy", case,
                             prepare_tree=lambda tree: prep(tree, py, case_dir)[0])

@@ -1,0 +1,1 @@
+{"commit_sha": null, "defect_group_id": null, "duration_s": null, "errors": 0, "failures": 0, "outcome": null, "parent_sha": null, "passed": true, "record_type": "verification", "repo": null, "run_id": "verify", "schema_and_gate": "verified", "skips": 0, "source": null, "test_id": null, "tests_run": 16}

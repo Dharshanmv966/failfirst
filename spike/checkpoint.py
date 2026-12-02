@@ -1,6 +1,7 @@
 """Render stage sections and status from the durable JSONL ledger."""
 import argparse
 from spike.common import ROOT, RESULTS, read
+from spike.final_report import section4
 
 
 def section1():
@@ -13,6 +14,11 @@ def section1():
         out.append(f'| {r["repo"]} | {r["ref"]} | {r["reason"]} | {minutes} |')
     out += ["", f"Selected {sum(r['selected'] for r in rows)} of {len(rows)} candidates. "
             "A dash means no timing was measured. See `screen.jsonl` and `baseline/`."]
+    tools = read("toolchain")
+    if tools:
+        t = tools[0]
+        out += ["", f"Independent toolchain preflight on Python {t['python_version']}: {t['reason']}. "
+                "See `toolchain.jsonl`. Source acquisition and tool installation are separate observations."]
     return "\n".join(out)
 
 
@@ -31,7 +37,6 @@ def section2():
 
 
 def section3():
-    from collections import Counter
     attempts, scopes = read("real_attempts"), read("real_scope")
     done = sum(r["replay_complete"] for r in attempts)
     lines = ["## Stage 3 · Real changes", "",
@@ -50,7 +55,7 @@ def section3():
     return "\n".join(lines)
 
 
-SECTIONS = [section1, section2, section3]
+SECTIONS = [section1, section2, section3, section4]
 
 
 def checkpoint(stage):
@@ -60,19 +65,25 @@ def checkpoint(stage):
     tmp.write_text("# FailFirst feasibility report\n\n" + "\n\n".join(sections) + "\n")
     tmp.replace(path)
     blocked = not any(r["selected"] for r in read("screen"))
-    status = ["# FailFirst status", "", f"Checkpoint through stage {stage}.", "",
-              "## Done", "", "See results/feasibility_report.md for measured outcomes.", "",
-              "## In progress", "", "No background runs at this checkpoint.", "", "## Next", "",
-              "Rerun the stages after restoring source and wheel access." if blocked else
-              "Continue from the last completed stage.", "", "## Blockers", "",
-              "No qualifying baseline. See results/screen.jsonl for each acquisition or test failure."
-              if blocked else "See the stage ledgers for individual exclusions.", "", "## Resume", "",
-              "From the repository root, with outbound DNS and HTTPS to github.com, pypi.org and files.pythonhosted.org:", "",
-              "```sh", 'PYTHON="$(command -v python3.12 || echo "$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3.12")"',
-              '"$PYTHON" -m unittest discover -v']
-    for n in range(1, stage + 1):
-        status += [f'"$PYTHON" -m spike.stage{n}', f'"$PYTHON" -m spike.checkpoint {n}']
-    (ROOT / "STATUS.md").write_text("\n".join(status + ["```", ""]))
+    status = ["# FailFirst status", "", f"Checkpoint through stage {stage}.", "", "## Done", "",
+              "The repository screen and pinned-environment harness are implemented. "
+              "See results/feasibility_report.md for the measured dispositions."]
+    if stage == 4:
+        d, = read("decision")
+        status += ["", f"Gate: **{d['decision']}**. Qualified real changes: {d['real']}. Retained mutants: {d['mutants']}. "
+                   "Per-stage ledgers and the walkthrough are available."]
+    status += ["", "## In progress", "", "No jobs running at this checkpoint.", "", "## Next", "",
+               "Restore upstream access and repeat the full batch." if blocked else
+               "Review the report, exclusions and decision against the gate.", "", "## Blockers", "",
+               "No qualifying baseline. See results/screen.jsonl for the exact checkout, installation or suite error."
+               if blocked else "See each source ledger for exclusions.", "", "## Resume", "",
+               "From this repository root, enable outbound DNS and HTTPS for github.com, pypi.org and files.pythonhosted.org. "
+               "The batch checkpoints each stage in a local commit when its outputs change.",
+               "", "```sh", 'PYTHON="$(command -v python3.12 || echo "$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3.12")"',
+               'mkdir -p .work', 'nohup "$PYTHON" -m spike.run > .work/batch.log 2>&1 &',
+               'tail -n 30 .work/batch.log', "```", ""]
+    (ROOT / "STATUS.md").write_text("\n".join(status))
+
 
 
 if __name__ == "__main__":

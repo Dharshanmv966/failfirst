@@ -31,17 +31,19 @@ def replay(bare, repo, sha, parent, roots, timeout, source="historical", case=No
         phase = "candidate"
         with Checkout(bare, sha) as tree:
             env = prepare_tree(tree)
-            first = run_rows(tree, env, roots, timeout, meta, "first")
+            measured = next((r["wall_s"] for r in prior if r["record_type"] == "suite"), None)
+            candidate_timeout = min(timeout, 3 * measured) if measured is not None else timeout
+            first = run_rows(tree, env, roots, candidate_timeout, meta, "first")
             if any(r["outcome"] == FLAKY for r in first):
                 phase = "confirmation"
-                repeat = run_rows(tree, env, roots, timeout, meta, "repeat")
+                repeat = run_rows(tree, env, roots, candidate_timeout, meta, "repeat")
         reason, failures = classify(prior, first, repeat)
         complete = True
     except Blocked as exc:
         reason, detail = exc.reason, exc.detail
     save(key, prior + first + repeat)
     return record("change", **meta, run_id=group, reason=reason, detail=detail, phase=phase,
-                  replay_complete=complete, suite_started=bool(first), prior=key, prior_run="prior",
+                  replay_complete=complete, candidate_suite_completed=bool(first), prior=key, prior_run="prior",
                   evidence=key, files=changed, failing_ids=failures,
                   outcome={"collection_error": COLLECT, "install_error": INSTALL}.get(reason))
 

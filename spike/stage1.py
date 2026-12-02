@@ -1,6 +1,8 @@
 """Screen all pinned candidates and retain up to two repeatable green suites."""
 from concurrent.futures import ThreadPoolExecutor
-from spike.common import Blocked, CANDIDATES, COLLECT, INSTALL, PASS, SKIP, read, record, save, workers
+import platform
+from spike.common import (Blocked, CANDIDATES, COLLECT, Checkout, INSTALL, PASS, ROOT, SKIP,
+                          python_env, record, save, workers)
 from spike.harness import baseline
 
 
@@ -20,13 +22,16 @@ def assess(rows):
 def screen(repo):
     tag, _ = CANDIDATES[repo]
     meta = dict(repo=repo, ref=tag, source="historical", run_id="screen")
+    rows = []
     try:
-        rows = baseline(repo, tag)
+        rows.extend(baseline(repo, tag))
         reason = assess(rows)
         meta.update(commit_sha=rows[0]["commit_sha"], parent_sha=rows[0]["parent_sha"],
                     mean_s=sum(r["wall_s"] for r in rows if r["record_type"] == "suite") / 2)
     except Blocked as exc:
-        rows, reason = [], exc.reason
+        reason = exc.reason
+        if rows:
+            meta.update(commit_sha=rows[0]["commit_sha"], parent_sha=rows[0]["parent_sha"])
         meta.update(detail=exc.detail, outcome={"install_error": INSTALL, "collection_error": COLLECT}.get(reason))
     save("baseline/" + repo.replace("/", "_"), rows)
     return record("screen", **meta, reason=reason)
@@ -40,6 +45,15 @@ def main():
         row["selected"] = row in eligible[:2]
         row["primary"] = bool(eligible and row == eligible[0])
     save("screen", rows)
+    # Check the pinned tools independently, even when none of the projects can be fetched.
+    result = record("toolchain", run_id="preflight", python_version=platform.python_version())
+    try:
+        with Checkout(ROOT, "HEAD") as tree:
+            python_env(tree)
+        result["reason"] = "ready"
+    except Blocked as exc:
+        result.update(reason=exc.reason, detail=exc.detail)
+    save("toolchain", [result])
 
 
 if __name__ == "__main__":
