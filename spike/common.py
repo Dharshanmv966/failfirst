@@ -1,10 +1,8 @@
 """Files, clean subprocesses and immutable input snapshots for the spike."""
 import hashlib
 import json
-import math
 import os
 from pathlib import Path
-import shutil
 import signal
 import subprocess
 import sys
@@ -27,6 +25,7 @@ CANDIDATES = {
     "more-itertools/more-itertools": ("v10.5.0", ("more_itertools",)),
 }
 ENV_LOCK = threading.Lock()
+DEADLINE = None
 
 
 def record(kind, **values):
@@ -56,6 +55,11 @@ class Blocked(Exception):
 
 def command(args, cwd, timeout, reason, *, extra=None, allowed=(0,)):
     """Private HOME, allowlisted environment, disk log and whole-process-group deadline."""
+    if DEADLINE is not None and list(args)[1:3] != ["worktree", "remove"]:
+        remaining = DEADLINE - time.monotonic()
+        if remaining <= 0:
+            raise Blocked("timebox", "Stage deadline reached")
+        timeout = min(timeout, remaining)
     private = WORK / "home"
     private.mkdir(parents=True, exist_ok=True)
     logs = WORK / "logs"
@@ -65,10 +69,12 @@ def command(args, cwd, timeout, reason, *, extra=None, allowed=(0,)):
                LANG="en_US.UTF-8", LC_ALL="C", PYTHONUTF8="1", PYTHONNOUSERSITE="1",
                GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0",
                PIP_CONFIG_FILE=os.devnull, PIP_DISABLE_PIP_VERSION_CHECK="1",
-               PYTHONDONTWRITEBYTECODE="1", **(extra or {}))
-    with path.open("wb") as log:
+               PYTHONDONTWRITEBYTECODE="1")
+    env.update(extra or {})
+    errors = path.with_suffix(".stderr.log")
+    with path.open("wb") as log, errors.open("wb") as err:
         proc = subprocess.Popen(list(map(str, args)), cwd=cwd, env=env, stdout=log,
-                                stderr=subprocess.STDOUT, start_new_session=True)
+                                stderr=err, start_new_session=True)
         try:
             code = proc.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
@@ -76,10 +82,12 @@ def command(args, cwd, timeout, reason, *, extra=None, allowed=(0,)):
             proc.wait()
             raise Blocked("timeout", f"{reason} exceeded {timeout:.2f}s")
     if code not in allowed:
-        with path.open("rb") as f:
-            f.seek(max(0, path.stat().st_size - 8192))
-            tail = "\n".join(f.read().decode(errors="replace").splitlines()[-30:])
-        raise Blocked(reason, tail.replace(str(ROOT), "."))
+        tails = []
+        for stream in (path, errors):
+            with stream.open("rb") as f:
+                f.seek(max(0, stream.stat().st_size - 8192))
+                tails.extend(f.read().decode(errors="replace").splitlines()[-30:])
+        raise Blocked(reason, "\n".join(tails[-30:]).replace(str(ROOT), "."))
     return path
 
 

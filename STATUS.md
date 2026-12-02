@@ -1,6 +1,6 @@
 # FailFirst status
 
-Checkpoint through stage 2.
+Checkpoint through stage 3.
 
 ## Done
 
@@ -29,4 +29,6 @@ PYTHON="$(command -v python3.12 || echo "$HOME/.cache/codex-runtimes/codex-prima
 "$PYTHON" -m spike.checkpoint 1
 "$PYTHON" -m spike.stage2
 "$PYTHON" -m spike.checkpoint 2
+"$PYTHON" -m spike.stage3
+"$PYTHON" -m spike.checkpoint 3
 ```

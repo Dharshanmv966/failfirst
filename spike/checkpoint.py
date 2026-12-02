@@ -30,7 +30,27 @@ def section2():
     return "\n".join(lines)
 
 
-SECTIONS = [section1, section2]
+def section3():
+    from collections import Counter
+    attempts, scopes = read("real_attempts"), read("real_scope")
+    done = sum(r["replay_complete"] for r in attempts)
+    lines = ["## Stage 3 · Real changes", "",
+             f"Completed {done}/{len(attempts)} enumerated real-case replays. "
+             + (f"Replay success {done / len(attempts):.1%}." if attempts else "Replay success undefined."),
+             "The denominator includes named cases blocked during acquisition. "
+             "The historical window contributes only identifiable commits.", "",
+             "| Source | Attempted unit | Disposition |", "|---|---|---|"]
+    for r in attempts:
+        lines.append(f'| {r["source"]} | {r["defect_group_id"]} | {r["reason"]} |')
+    for r in scopes:
+        if r["source"] != "bugsinpy":
+            lines.append(f'| {r["source"]} | {r["enumerated"]} identified | {r["reason"]} |')
+    lines += ["", "Replay success requires complete parent and candidate suites plus a repeat when needed. "
+              "A green replay can succeed without discovering a fault. See `real_attempts.jsonl` and `real_scope.jsonl`."]
+    return "\n".join(lines)
+
+
+SECTIONS = [section1, section2, section3]
 
 
 def checkpoint(stage):

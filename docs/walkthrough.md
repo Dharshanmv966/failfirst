@@ -35,3 +35,19 @@ Run `python3.12 -m spike.stage2` after screening. Inspect mutants.jsonl and muta
 1. Run the full suite to know which tests a prioritizer would have missed. Running only selected tests hides misses.
 2. A surviving mutant could be behaviorally equivalent or poorly tested. Proving equivalence requires more evidence.
 3. A single source change is the sample unit. Ten tests failing on that change still represent one faulty change.
+
+## Stage 3 · Look for real regressions
+
+Run `python3.12 -m spike.stage3`. The stage has a hard four-hour budget. Each attempt records its source, identifiers and disposition.
+
+| Script | What it does |
+|---|---|
+| spike/history.py | Enumerates consecutive first-parent commits ending at the pinned release. For each pair it measures the parent, runs the candidate and confirms any failures. It keeps both run records and the actual Git diff filenames. |
+| spike/bugsinpy.py | Reads benchmark metadata for Black bugs 1–3. When acquisition succeeds, it runs the published trigger against fixed and buggy code. A reproducible trigger is followed by a native parent-to-buggy full-suite replay for the prioritization experiment. |
+| spike/stage3.py | Coordinates the two sources, deadline and optional PR scope. real_scope.jsonl distinguishes an unenumerated window from a suite that actually failed. |
+
+### Three things to explain in an interview
+
+1. A buggy revision in a benchmark may already have the same bug on its Git parent. A fixed-versus-buggy control verifies a symptom, while parent replay checks whether the sampled change introduced it.
+2. A regression test written after a fix can reveal a real bug. Its future coverage would leak information into a simulated CI decision.
+3. Acquisition failure, collection failure, pre-existing failure and a completed green replay have different meanings. Count them separately and define the replay denominator.
