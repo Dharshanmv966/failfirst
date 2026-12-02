@@ -19,3 +19,19 @@ Run `python3.12 -m spike.stage1` to screen all candidates, or `python3.12 -m spi
 1. A commit SHA identifies code. A run ID distinguishes two executions of that code, which may behave differently.
 2. JUnit gives outcomes and timing. Context coverage connects a test, including parameter values, to files it exercised. Reaching a line does not prove the test asserts the correct behavior.
 3. Two matching executions establish repeatability on this machine for the observed runs. Skips remain unknown, and collection errors never become passes.
+
+## Stage 2 · Introduce a controlled change
+
+Run `python3.12 -m spike.stage2` after screening. Inspect mutants.jsonl and mutation_summary.jsonl.
+
+| Script | What it does |
+|---|---|
+| spike/mutator.py | Finds expressions in covered Python files, substitutes a comparison, arithmetic or boolean operator, or changes a returned constant. A seeded shuffle chooses sites. |
+| spike/stage2.py | Gives each site a private checkout, commits one edit there, installs the project and runs every test. An observed failure triggers another full run. The parent measurement supplies the timeout. |
+| spike/comparison.py | Compares matching test IDs on the parent, candidate and repeat. A pass on the parent followed by failure twice qualifies as a reproducible regression. |
+
+### Three things to explain in an interview
+
+1. Run the full suite to know which tests a prioritizer would have missed. Running only selected tests hides misses.
+2. A surviving mutant could be behaviorally equivalent or poorly tested. Proving equivalence requires more evidence.
+3. A single source change is the sample unit. Ten tests failing on that change still represent one faulty change.

@@ -16,7 +16,21 @@ def section1():
     return "\n".join(out)
 
 
-SECTIONS = [section1]
+def section2():
+    r, = read("mutation_summary")
+    lines = ["## Stage 2 · Controlled defects", "",
+             f"Target {r['requested']}. Generated {r['generated']}, retained {r['kept']}. Status: {r['reason']}.",
+             "", "| Disposition | Count |", "|---|---:|"]
+    counts = {"timeout": r["timeout"], "install_error": r["install_error"],
+              "no_detected_failure": r["survived"], **r["drops"]}
+    lines.extend(f"| {k} | {v} |" for k, v in counts.items())
+    lines += ["| Proven equivalent | Unmeasured |", "",
+              "A surviving mutant can expose a gap in the tests or preserve behavior. "
+              "A passing suite alone cannot distinguish those cases. Source: `mutation_summary.jsonl`."]
+    return "\n".join(lines)
+
+
+SECTIONS = [section1, section2]
 
 
 def checkpoint(stage):

@@ -1,6 +1,6 @@
 # FailFirst status
 
-Checkpoint through stage 1.
+Checkpoint through stage 2.
 
 ## Done
 
@@ -27,4 +27,6 @@ PYTHON="$(command -v python3.12 || echo "$HOME/.cache/codex-runtimes/codex-prima
 "$PYTHON" -m unittest discover -v
 "$PYTHON" -m spike.stage1
 "$PYTHON" -m spike.checkpoint 1
+"$PYTHON" -m spike.stage2
+"$PYTHON" -m spike.checkpoint 2
 ```

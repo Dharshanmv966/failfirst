@@ -1,0 +1,1 @@
+{"commit_sha": null, "defect_group_id": null, "drops": {}, "duration_s": null, "generated": 0, "install_error": 0, "kept": 0, "outcome": null, "parent_sha": null, "proven_equivalent": null, "reason": "no_verified_baseline", "record_type": "summary", "repo": null, "requested": 60, "run_id": "stage2", "source": "mutation", "survived": 0, "test_id": null, "timeout": 0}
