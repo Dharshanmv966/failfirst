@@ -31,7 +31,8 @@ def unique_changes(changes):
 
 
 def summarize(rows, cohort, method):
-    subset = [r for r in rows if (r["source"] == "mutation") == (cohort == "mutation") and r["method"] == method]
+    subset = [r for r in rows if r["method"] == method and
+              r.get("cohort", "mutation" if r["source"] == "mutation" else "real") == cohort]
     result = []
     for budget in BUDGETS:
         hits = [r["hits"][str(budget)] for r in subset]

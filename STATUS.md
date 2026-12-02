@@ -14,19 +14,20 @@ No jobs running at this checkpoint.
 
 ## Next
 
-Review the report, exclusions and decision against the gate.
+Use the non-ML pytest plugin. The combined gate is PIVOT, with 0 eligible native faults and 4 validated reconstructions. Use docs/walkthrough.md for capture and prioritization.
 
 ## Blockers
 
-See each source ledger for exclusions.
+See results/round2/screen.jsonl, benchmarks.jsonl and pr.jsonl for the larger-suite installation, benchmark interpreters and PR access.
 
 ## Resume
 
-From this repository root, enable outbound DNS and HTTPS for github.com, pypi.org and files.pythonhosted.org. The batch checkpoints each stage in a local commit when its outputs change.
+Replay the working demonstration from the repository root using the pinned tool environment:
 
 ```sh
-PYTHON="$(command -v python3.12 || echo "$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3.12")"
-mkdir -p .work
-nohup "$PYTHON" -m spike.run > .work/batch.log 2>&1 &
-tail -n 30 .work/batch.log
+python3.12 -m spike.demo
+python3.12 -m spike.verify
+python3.12 -m spike.checkpoint 4
 ```
+
+To repeat the bounded source experiments, run `python3.12 -m spike.round2` first.

@@ -86,3 +86,48 @@ Run `python3.12 -m unittest discover -v` from the Git root. The fixture suites a
 The empty __init__.py files mark Python packages. toolchain.txt pins the shared Python dependencies. A clean tool venv is prepared once per interpreter version and lockfile content. Detached source trees and large process logs are temporary. The committed results retain exclusions even if no source tree could be fetched.
 
 An independent pinned-tool installation is attempted in a detached FailFirst worktree even if source acquisition fails. Its outcome and Python version are in toolchain.jsonl. The harness checks for the expected license text and saves its checksum when it reaches a candidate checkout.
+
+## Using the non-ML pytest MVP
+
+The plugin runs in a project's existing pytest environment. It moves newly collected tests to the front, then orders known tests by the number of changed files they previously covered. A failure on the previous run breaks ties. Equal scores retain pytest's collection order. It runs the complete serial suite. There is no model to train.
+
+**Try the checked example from the FailFirst Git root**
+
+```sh
+python3.12 -m spike.demo
+cat results/round2/demo.jsonl
+```
+
+The demo uses the local upstream mirror and the reconstructed commit created by the follow-up. On a fresh checkout, run Stage 1 to provision the mirrors and test tools, then run `python3.12 -m spike.round2`. In the recorded demo, pytest kept every outcome and the failing test's position stayed the same.
+
+**Use it in another pytest repository**
+
+Make the FailFirst checkout importable by that project's test venv. Run the following from the target repository in a serial job. Supply its actual package name to pytest-cov.
+
+```sh
+export PYTHONPATH="/absolute/path/to/failfirst${PYTHONPATH:+:$PYTHONPATH}"
+python -m pytest -p spike.prioritize --cov=my_package --cov-context=test --failfirst-save=/tmp/parent.jsonl
+```
+
+Run that command on the clean parent commit. Retain the resulting JSONL as a CI artifact. From its direct child checkout, restore that artifact and run:
+
+```sh
+python -m pytest -p spike.prioritize --failfirst-parent=/tmp/parent.jsonl --failfirst-run=capture
+```
+
+The ranking command checks the snapshot's commit against `HEAD^1`. It needs that commit available locally. With a shallow clone, fetch its first parent. Use a fresh coverage data file for capture, keep the same test discovery options, and supply a unique snapshot path per CI job. A single observed parent failure is a history signal. Reproducible-fault labels still require confirmation.
+
+| Script | Purpose |
+|---|---|
+| spike/round2.py | Runs the time-boxed larger-suite screen, declared-interpreter probes, targeted historical replays and source-only reversed fixes. Writes the follow-up ledgers and combined gate. |
+| spike/round2_report.py | Builds the follow-up tables from the saved ledgers when checkpoint 4 is rendered. |
+| spike/prioritize.py | Implements pytest options, verifies the parent SHA and reorders the collected items in place. |
+| spike/pytest_snapshot.py | Records each test's reports, duration and coverage paths. Publishes a parent snapshot after a completed serial run. |
+| spike/demo.py | Captures a fresh snapshot on the fixed parent, then runs ordinary and prioritized pytest in separate checkouts of the same reconstructed fault. |
+| tests/test_round2.py | Checks interpreter matching, gate accounting and a real two-commit pytest example in which the observed failure moves forward. |
+
+**Three things to explain in an interview**
+
+1. A historical regression is a naturally occurring faulty change. Reversing a fix keeps tests written with knowledge of the bug, which makes that experiment easier to reproduce and a different source of evidence.
+2. With coarse file coverage, hundreds of tests can touch the same file. The tie-breaker may leave their order unchanged, as the live demo illustrates.
+3. A practical speed claim needs measured time to the first failure on representative CI jobs. A better test position on a short synthetic suite gives limited evidence for that claim.

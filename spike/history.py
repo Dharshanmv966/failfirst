@@ -14,10 +14,10 @@ def pairs(bare, tip, limit):
 
 
 def replay(bare, repo, sha, parent, roots, timeout, source="historical", case=None,
-           prepare_tree=prepare):
+           prepare_tree=prepare, evidence_dir="real", require_green=False):
     group = case or repo.replace("/", "_") + "-" + sha
     meta = dict(repo=repo, commit_sha=sha, parent_sha=parent, source=source, defect_group_id=group)
-    key = "real/" + group
+    key = evidence_dir + "/" + group
     prior, first, repeat, changed, failures = [], [], [], [], []
     detail, phase, complete = None, "resolve_parent", False
     try:
@@ -28,6 +28,8 @@ def replay(bare, repo, sha, parent, roots, timeout, source="historical", case=No
         with Checkout(bare, parent) as tree:
             prior = run_rows(tree, prepare_tree(tree), roots, timeout,
                              {**meta, "commit_sha": parent, "parent_sha": None}, "prior", True)
+        if require_green and any(r["outcome"] == FLAKY for r in prior):
+            raise Blocked("control_failed", "Fixed control had failing tests")
         phase = "candidate"
         with Checkout(bare, sha) as tree:
             env = prepare_tree(tree)

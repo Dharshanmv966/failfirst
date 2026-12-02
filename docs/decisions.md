@@ -1,5 +1,7 @@
 # Experiment decisions
 
+## Initial spike and first blocked run
+
 - The supplied task controls stage transitions, authorship and local commits. The shared chat URL could not be read. The checkout's SPIKE.md and the supplied task define the protocol.
 - Screen pinned releases of six (MIT), idna (BSD-3-Clause), and more-itertools (MIT). Use the fastest repeatable green candidate and, when eligible under the same harness, the next fastest. Keep repository tags and resolved commit IDs distinct.
 - GitHub and PyPI DNS failed in the execution sandbox. Local conda packages include some source and tests but no verified upstream Git history or usable pytest/pytest-cov installation. Do not construct artificial upstream commits. Resume with outbound DNS and HTTPS to github.com, pypi.org and files.pythonhosted.org, or supply genuine local bare mirrors and the pinned toolchain.
@@ -12,3 +14,13 @@
 - Use two-sided 95% exact intervals in the tables. The approximately 94% lower bound for fifty detections out of fifty is one-sided. Gate counts deduplicate matching repository/commit and group identifiers. Related code changes can still be statistically dependent.
 - On this network-blocked run, the supplied thresholds yield a provisional PIVOT to the non-ML prioritizer. Revisit once genuine upstream suites can be measured.
 - An independent pip preflight in a local worktree also failed on PyPI name resolution. A valid source mirror alone would leave the dependency blocker in place.
+
+## Follow-up after the owner ran the networked batch
+
+The owner's round-one run superseded the earlier DNS-blocked results. The original refresh commits were already recorded as pushed. The follow-up used a twelve-minute execution limit, cached Git mirrors and a fixed list of candidate fixes selected before observing replay outcomes. Stop after this sample and apply the original gate.
+
+Use exact benchmark Python versions. The earlier fallback on the three Black cases actually failed building cryptography with a missing pkg_resources module. The log does not establish that Python 3.12 makes every Black bug impossible. If available, uv can provision the requested patch version. Record an unavailable interpreter explicitly.
+
+Keep source-only reversed fixes under the mutation provenance with a separate reverted_fix cohort. They count toward neither the ordinary AST mutant threshold nor the real-change threshold. The follow-up gate deduplicates retried benchmark cases and native commit identities across rounds. Source-specific outcomes and runtime blockers are in results/round2/.
+
+Ship the serial non-ML pytest ordering plugin under the PIVOT gate. New tests run first, then known tests by file overlap and last observed failure. Preserve collection order for ties. The smoke case is the first qualifying reconstruction in the predefined list.

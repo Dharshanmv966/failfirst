@@ -34,7 +34,7 @@ def prepare(tree):
     return py, target
 
 
-def run_suite(tree, env, roots, timeout, *, cov=True):
+def run_suite(tree, env, roots, timeout, *, cov=True, pytest_args=()):
     py, target = env
     with tempfile.TemporaryDirectory(dir=WORK) as tmp:
         out = Path(tmp)
@@ -50,6 +50,9 @@ def run_suite(tree, env, roots, timeout, *, cov=True):
             for root in roots:
                 module = root.removeprefix("src/").removesuffix(".py").replace("/", ".")
                 args += ["--cov", module]
+        if pytest_args:
+            args.extend(pytest_args)
+            extra["PYTHONPATH"] += ":" + str(ROOT)
         start = time.monotonic()
         command(args, tree, timeout, "collection_error", extra=extra, allowed=(0, 1))
         wall = time.monotonic() - start

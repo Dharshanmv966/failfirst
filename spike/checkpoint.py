@@ -2,6 +2,7 @@
 import argparse
 from spike.common import ROOT, RESULTS, read
 from spike.final_report import section4
+from spike.round2_report import section as followup_section
 
 
 def section1():
@@ -60,6 +61,9 @@ SECTIONS = [section1, section2, section3, section4]
 
 def checkpoint(stage):
     sections = [fn() for fn in SECTIONS[:stage]]
+    followup = stage == 4 and read("round2/decision")
+    if followup:
+        sections.append(followup_section())
     path = RESULTS / "feasibility_report.md"
     tmp = path.with_suffix(".tmp")
     tmp.write_text("# FailFirst feasibility report\n\n" + "\n\n".join(sections) + "\n")
@@ -82,6 +86,17 @@ def checkpoint(stage):
                "", "```sh", 'PYTHON="$(command -v python3.12 || echo "$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3.12")"',
                'mkdir -p .work', 'nohup "$PYTHON" -m spike.run > .work/batch.log 2>&1 &',
                'tail -n 30 .work/batch.log', "```", ""]
+    if followup:
+        d = followup[0]
+        status = status[:status.index("## Next")] + [
+            "## Next", "", f"Use the non-ML pytest plugin. The combined gate is {d['decision']}, "
+            f"with {d['real']} eligible native faults and {d['reverted']} validated reconstructions. "
+            "Use docs/walkthrough.md for capture and prioritization.",
+            "", "## Blockers", "", "See results/round2/screen.jsonl, benchmarks.jsonl and pr.jsonl for the "
+            "larger-suite installation, benchmark interpreters and PR access.", "", "## Resume", "",
+            "Replay the working demonstration from the repository root using the pinned tool environment:", "",
+            "```sh", "python3.12 -m spike.demo", "python3.12 -m spike.verify", "python3.12 -m spike.checkpoint 4",
+            "```", "", "To repeat the bounded source experiments, run `python3.12 -m spike.round2` first.", ""]
     (ROOT / "STATUS.md").write_text("\n".join(status))
 
 

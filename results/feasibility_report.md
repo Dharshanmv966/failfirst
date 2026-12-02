@@ -102,7 +102,7 @@ Each budget cell shows faulty-change recall followed by failing-test recall. Fra
 
 The full gate requires at least 40 independent real faulty changes from 2 repositories and 50% replay success. The adjusted gate requires 10–39 real changes and at least 50 mutants. All other outcomes lead to PIVOT.
 
-The next defensible implementation is a non-ML prioritizer. Restoring acquisition and repeating this spike could change the gate. This run gives no estimate of performance on real CI failures.
+The gate selects the non-ML prioritizer. Ranking performance on naturally failing CI changes remains unmeasured.
 
 Every score uses the parent collection order, durations, outcomes and file coverage, plus changed filenames from Git. Last-failed-first uses the immediately preceding parent run. Ties retain parent order. Each budget uses the floor of its fraction of the suite. Skips occupy budget slots and count as unknown. Missing or changed manifests are excluded and logged. First position is one-based.
 
@@ -112,4 +112,42 @@ Precision illustration, separate from observations: with 50/50 detections, the 9
 
 Machine-readable sources: `rankings.jsonl` (per change), `metrics.jsonl` (aggregates), and `decision.jsonl` (gate, thresholds and precision illustration).
 
-Offline engineering checks: 16 run, 0 failures, 0 errors, 0 skipped. Schema and gate checks: verified. These checks use local fixtures and contribute no experiment samples. See `verification.jsonl`.
+Offline engineering checks: 19 run, 0 failures, 0 errors, 0 skipped. Schema and gate checks: verified. These checks use local fixtures and contribute no experiment samples. See `verification.jsonl`.
+
+## Targeted follow-up
+
+**PIVOT to the non-ML prioritizer.** Across both rounds there are 0 eligible real faulty changes and 45 controlled mutants. The follow-up reproduced 4/5 reconstructed fixes. These form a separate, semi-real cohort.
+
+The execution time limit was 12 minutes. Selected actual commits immediately preceding named fixes, using fix subjects before replay. Reconstructed candidates restore the pre-fix production file on the fixed commit and retain its tests. Their passing fixed snapshot supplies ranking features.
+
+| Source | Outcome |
+|---|---|
+| Targeted native history | 8 attempted. 1 collection_error, 1 install_error, 2 manifest_changed, 4 no_detected_failure |
+| BugsInPy black-1 | CPython 3.8.3, interpreter_unavailable |
+| BugsInPy PySnooper-1 | CPython 3.8.1, interpreter_unavailable |
+| BugsInPy tqdm-1 | CPython 3.6.9, interpreter_unavailable |
+| Larger suite, psf/black 24.8.0 | install_error. Runtime unmeasured. |
+| PR heads | 0 identified, gh_unavailable |
+
+Black's modern release was already in the Git cache. Its build stopped when pip could not resolve PyPI to download hatchling. The original BugsInPy Black failures were different: their cryptography build could not import pkg_resources on the fallback interpreter.
+
+Combined completion is 36/43 unique real attempts (83.7%). A retried benchmark case contributes once, with its latest result. A complete suite with a changed manifest can count as a completed replay and still be excluded from rankings.
+
+### Reconstructed fixes
+
+Budget cells show change-level hits/total and two-sided 95% exact intervals. The per-test denominators and intervals are in `round2/metrics.jsonl`.
+
+| Ranking | Median first failing position | 10% | 25% | 50% |
+|---|---:|---|---|---|
+| original | 277.0 | 1/4 [0.6%, 80.6%] | 2/4 [6.8%, 93.2%] | 2/4 [6.8%, 93.2%] |
+| seeded random | 312.5 | 0/4 [0.0%, 60.2%] | 0/4 [0.0%, 60.2%] | 2/4 [6.8%, 93.2%] |
+| fastest first | 421.5 | 0/4 [0.0%, 60.2%] | 1/4 [0.6%, 80.6%] | 2/4 [6.8%, 93.2%] |
+| last failed first | 277.0 | 1/4 [0.6%, 80.6%] | 2/4 [6.8%, 93.2%] | 2/4 [6.8%, 93.2%] |
+| coverage overlap | 277.0 | 1/4 [0.6%, 80.6%] | 2/4 [6.8%, 93.2%] | 2/4 [6.8%, 93.2%] |
+
+These fixes come from one project and touch the same production file. File coverage gives many tests equal priority. The sample cannot establish CI time savings.
+
+- Live pytest, original: first failure at 40/634, full suite 1.33s. Outcomes match original: True.
+- Live pytest, prioritized: first failure at 40/634, full suite 1.44s. Outcomes match original: True.
+
+Sources: `round2/changes.jsonl`, `benchmarks.jsonl`, `screen.jsonl`, `pr.jsonl`, `scores.jsonl`, `metrics.jsonl`, `demo.jsonl` and `decision.jsonl`, all under `results/round2/`.

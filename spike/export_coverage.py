@@ -12,7 +12,7 @@ def export(data, checkout, roots):
         if checkout not in path.parents:
             continue
         rel = path.relative_to(checkout).as_posix()
-        if not any(rel == root or rel.startswith(root + "/") for root in roots):
+        if roots is not None and not any(rel == root or rel.startswith(root + "/") for root in roots):
             continue
         for contexts in data.contexts_by_lineno(name).values():
             for context in contexts:

@@ -43,8 +43,8 @@ def section4():
               f"{d['full_min_repos']} repositories and {d['full_min_rate']:.0%} replay success. "
               f"The adjusted gate requires {d['adjusted_real'][0]}–{d['adjusted_real'][1]} real changes and "
               f"at least {d['adjusted_min_mutants']} mutants. All other outcomes lead to PIVOT.", "",
-              ("The next defensible implementation is a non-ML prioritizer. Restoring acquisition and "
-               "repeating this spike could change the gate. This run gives no estimate of performance on real CI failures."
+              ("The gate selects the non-ML prioritizer. "
+               "Ranking performance on naturally failing CI changes remains unmeasured."
                if d['decision'] == "PIVOT" and not d["real"] else
                "Interpret comparisons within the measured cohort and the gate's sample limits."), "",
               "Every score uses the parent collection order, durations, outcomes and file coverage, plus changed filenames "

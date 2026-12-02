@@ -1,0 +1,1 @@
+{"commit_sha": null, "completed_unique": 36, "decision": "PIVOT", "defect_group_id": null, "duration_s": null, "enumerated_unique": 43, "mutants": 45, "outcome": null, "parent_sha": null, "real": 0, "record_type": "decision", "replay_rate": 0.8372093023255814, "repo": null, "repos": 0, "reverted": 4, "run_id": "round2", "source": null, "test_id": null, "timebox_s": 720}
