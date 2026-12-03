@@ -1,0 +1,1 @@
+{"attempted": 0, "cohort": "reconstructed", "commit_sha": null, "defect_group_id": null, "duration_s": null, "outcome": null, "parent_sha": null, "reason": "candidates_exhausted", "record_type": "checkpoint", "repo": "pallets/itsdangerous", "retained": 0, "run_id": null, "source": null, "target": 5, "test_id": null}

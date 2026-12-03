@@ -1,5 +1,13 @@
 # FailFirst feasibility report
 
+### Round 4 change recall at 25%
+
+| Cohort at 25% | Line ranking | Original order |
+|---|---:|---:|
+| mutants | 261/265 | 149/265 |
+| reconstructed A | 15/16 | 6/16 |
+| reconstructed B | — | — |
+
 ## Stage 1 · Repository screening
 
 | Repository | Release | Result | Mean full-suite minutes |
@@ -112,7 +120,7 @@ Precision illustration, separate from observations: with 50/50 detections, the 9
 
 Machine-readable sources: `rankings.jsonl` (per change), `metrics.jsonl` (aggregates), and `decision.jsonl` (gate, thresholds and precision illustration).
 
-Offline engineering checks: 29 run, 0 failures, 0 errors, 0 skipped. Schema and gate checks: verified. These checks use local fixtures and contribute no experiment samples. See `verification.jsonl`.
+Offline engineering checks: 42 run, 0 failures, 0 errors, 0 skipped. Schema and gate checks: verified. These checks use local fixtures and contribute no experiment samples. See `verification.jsonl`.
 
 ## Targeted follow-up
 
@@ -195,3 +203,96 @@ Checkpoint — processed. unknown_or_preexisting_failure 3
 Checkpoint — processed. unknown_or_preexisting_failure 2
 
 Sources are the parent snapshots and the screen, cases, parts, scores and metrics ledgers under `results/round3/`.
+
+## Round 4 · Generalization and leakage
+
+| Cohort at 25% | Line ranking | Original order |
+|---|---:|---:|
+| mutants | 261/265 | 149/265 |
+| reconstructed A | 15/16 | 6/16 |
+| reconstructed B | — | — |
+
+Use reconstructed B first, then A, then mutants when a more direct cohort is empty. A clear lead means at least ten percentage points. The owner's rule leaves intermediate results undecided.
+
+### Screening
+
+| Release | Resolved commit | Suite | Mean minutes | Result |
+|---|---|---:|---:|---|
+| pallets/click 8.1.8 | 934813e4d421 | 650 | 0.018 | eligible |
+| pallets/jinja 3.1.6 | 15206881c006 | 909 | 0.023 | eligible |
+| pypa/packaging 24.2 | d8e3b31b7349 | 26921 | 0.164 | eligible |
+| python-attrs/attrs 24.3.0 | 598494a61841 | 1428 | 0.534 | eligible |
+| pallets/werkzeug 3.1.3 | 6389612fd1ee | 948 | 3.154 | baseline_failed |
+| pallets/flask 3.1.0 | ab8149664182 | 492 | 0.022 | eligible |
+| pallets/itsdangerous 2.2.0 | 096c8d42545d | 297 | 0.009 | eligible |
+| pallets/markupsafe 3.0.2 | 28ace20b140d | 78 | 0.008 | too_small |
+| pytest-dev/pluggy 1.5.0 | f8aa4a009716 | 109 | 0.008 | too_small |
+
+Baseline skips retain pytest's unknown outcome. Failure IDs, exceptions, dependency declarations, license evidence, deselections and individual run times are in the screen ledgers. Failed screens can show the diagnostic run time in place of a two-run mean.
+
+### Cohort accounting
+
+| Eligible repository | Mutants kept / attempted | Reconstructed A kept / attempted | B kept | Only fix-aware |
+|---|---:|---:|---:|---:|
+| pallets/click | 60/95 | 2/14 | 0 | 2 |
+| pallets/jinja | 60/82 | 5/8 | 0 | 5 |
+| pypa/packaging | 28/30 | 4/7 | 0 | 4 |
+| python-attrs/attrs | 14/25 | 2/6 | 0 | 2 |
+| pallets/flask | 60/99 | 3/7 | 0 | 3 |
+| pallets/itsdangerous | 43/54 | 0/0 | 0 | 0 |
+
+#### Exclusions and time boxes
+
+- pallets/click · mutants target_met (27 no_detected_failure, 2 order_dependent_outcomes, 6 timeout). reconstructed candidates_exhausted (3 no_detected_failure, 9 timeout).
+- pallets/jinja · mutants target_met (2 collection_error, 18 no_detected_failure, 2 timeout). reconstructed target_met (1 collection_error, 2 no_detected_failure).
+- pypa/packaging · mutants dropped_remainder (1 collection_error, 1 timebox). reconstructed candidates_exhausted (3 fixed_baseline_failed).
+- python-attrs/attrs · mutants dropped_remainder (9 collection_error, 1 no_detected_failure, 1 timebox). reconstructed candidates_exhausted (1 collection_error, 1 fixed_baseline_failed, 2 install_error).
+- pallets/werkzeug · baseline_failed. 26 baseline failures. tests/middleware/test_http_proxy.py::test_http_proxy: failed on setup with "TimeoutError: [Errno 60] Operation timed out"
+- pallets/flask · mutants target_met (5 collection_error, 23 no_detected_failure, 2 order_dependent_outcomes, 1 timeout, 8 unconfirmed_failure). reconstructed candidates_exhausted (2 collection_error, 2 fixed_baseline_failed).
+- pallets/itsdangerous · mutants candidates_exhausted (6 no_detected_failure, 5 timeout). reconstructed candidates_exhausted.
+- pallets/markupsafe · too_small. 0 baseline failures. too_small
+- pytest-dev/pluggy · too_small. 0 baseline failures. too_small
+
+A retains the fixed revision's tests. B removes changed test definitions and their parameters from the parent ranking pool and child failure set. B times come from a filtered replay when the pool changes. Dropped B replays and empty parts retain their reason in the case and part ledgers. Reconstructed fixes and mutants are separate from native real faults.
+
+### Stress buckets
+
+| Cohort | Small | Large | Multi-file | Absent-file |
+|---|---:|---:|---:|---:|
+| mutants | 265 | 0 | 0 | 0 |
+| reconstructed A | 7 | 9 | 3 | 0 |
+| reconstructed B | 0 | 0 | 0 | 0 |
+
+Small means at most ten added plus deleted production lines. Multi-file and absent-file buckets overlap the size buckets. Absent means at least one changed production path lacks parent coverage. When all changed paths lack coverage, the plugin preserves the entire ordinary order.
+
+[Every ranking, budget, exact interval and time by repository, cohort and pooled stress bucket](round4/details.md). Historical itsdangerous runs used a test-controlled clock and are excluded from wall-time summaries. Timed n is shown per row. Intervals assume independence. Changes from the same codebase and failures from one change are related.
+
+### Line recall at 25% by repository
+
+| Cohort | Repository | Line | Original |
+|---|---|---:|---:|
+| mutants | pallets/click | 59/60 | 31/60 |
+| mutants | pallets/jinja | 60/60 | 33/60 |
+| mutants | pypa/packaging | 28/28 | 13/28 |
+| mutants | python-attrs/attrs | 13/14 | 9/14 |
+| mutants | pallets/flask | 58/60 | 32/60 |
+| mutants | pallets/itsdangerous | 43/43 | 31/43 |
+| mutants | pooled | 261/265 | 149/265 |
+| reconstructed A | pallets/click | 1/2 | 0/2 |
+| reconstructed A | pallets/jinja | 5/5 | 3/5 |
+| reconstructed A | pypa/packaging | 4/4 | 1/4 |
+| reconstructed A | python-attrs/attrs | 2/2 | 1/2 |
+| reconstructed A | pallets/flask | 3/3 | 1/3 |
+| reconstructed A | pooled | 15/16 | 6/16 |
+
+### Human-check sample
+
+Simple random sample without replacement, seed 2018, from retained A cases.
+
+- pallets/flask `de8429ffda8cfb54db175529e2bae72a24e1fa7e`. Changed `src/flask/testing.py`, `tests/test_testing.py`. Failed `tests/test_testing.py::test_session_transaction_ipv6`. First positions original 454, seeded_random 439, fastest_first 333, last_failed_first 454, coverage_overlap 158, coverage_lines 2.
+- pallets/click `61f8101f4e0d02cb902ef17853fa35ad88185265`. Changed `CHANGES.rst`, `src/click/core.py`, `tests/test_options.py`. Failed `tests/test_options.py::test_show_default_with_empty_string`. First positions original 289, seeded_random 59, fastest_first 354, last_failed_first 289, coverage_overlap 188, coverage_lines 1.
+- pallets/jinja `56a724644b1ad9cb03745c10cca732715cdc79e9`. Changed `CHANGES.rst`, `src/jinja2/compiler.py`, `tests/test_compile.py`. Failed `tests/test_compile.py::test_undefined_import_curly_name`. First positions original 167, seeded_random 290, fastest_first 227, last_failed_first 167, coverage_overlap 130, coverage_lines 1.
+
+Selection favors runnable pure-Python projects, detected mutants and reproducible failures. Screening and replay timeouts can select against larger suites. All ranking inputs precede the candidate run. This experiment supplies no native real faults.
+
+ML experiment justified: no (reconstructed A, 25% budget, line 15/16 (93.8%), strongest baseline coverage_overlap 9/16, original 6/16 (37.5%)).

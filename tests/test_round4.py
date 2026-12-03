@@ -17,6 +17,15 @@ from tests.test_lines import commit, pytest_python
 
 
 class Round4Logic(unittest.TestCase):
+    def test_frozen_upstream_clock_cannot_supply_wall_time(self):
+        sample = dict(method="original", first_position=1, first_failure_s=1308754866.2, wall_s=.946,
+                      total_tests=100, failing_tests=1, hits={"10":1, "25":1, "50":1},
+                      timing_exclusion="upstream_frozen_clock")
+        row = report.summaries([dict(cohort="mutants", repo="pallets/itsdangerous", reason="kept",
+                                     scores=[sample], buckets=["small"])])[0]
+        self.assertIsNone(row["seconds"])
+        self.assertEqual(row["budget"]["25"][0][:2], [1,1])
+
     def test_deselections_require_diagnosis_and_full_denominator(self):
         reason = {"t": "OSError: Network is unreachable"}
         self.assertEqual(screen.permitted_deselections(reason, 50), reason)

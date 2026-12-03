@@ -69,6 +69,10 @@ def verify_round4():
                 expected = score(order, gold)
                 if any(r[k] != v for k, v in expected.items()):
                     raise ValueError("Round 4 score differs from frozen parent ranking")
+                if r.get("timing_exclusion") == "upstream_frozen_clock" and case["repo"] == "pallets/itsdangerous":
+                    if r["first_failure_id"] not in gold:
+                        raise ValueError("Unknown clock-reported failure")
+                    continue
                 if not 0 < r["first_failure_s"] <= r["wall_s"] or order[r["first_position"]-1] != r["first_failure_id"]:
                     raise ValueError("Inconsistent Round 4 timing or failure ID")
     if summaries(all_cases) != read("round4/metrics"):

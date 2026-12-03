@@ -52,8 +52,10 @@ def summaries(cases):
     for (variant, repo, bucket, method), scores in sorted(groups.items()):
         row = record("aggregate", cohort=variant, repo=repo, bucket=bucket, method=method)
         row["position"] = median_stats([s["first_position"] for s in scores])
-        row["seconds"] = median_stats([s["first_failure_s"] for s in scores])
-        row["duration_pct"] = median_stats([100 * s["first_failure_s"] / s["wall_s"] for s in scores])
+        timed = [s for s in scores if not s.get("timing_exclusion")]
+        row["timed_n"] = len(timed)
+        row["seconds"] = median_stats([s["first_failure_s"] for s in timed]) if timed else None
+        row["duration_pct"] = median_stats([100 * s["first_failure_s"] / s["wall_s"] for s in timed]) if timed else None
         row["budget"] = {}
         for b in BUDGETS:
             hits = [s["hits"][str(b)] for s in scores]
@@ -90,14 +92,20 @@ def decision(rows):
     def pair(name):
         h, n = primary[name]
         return f"{h}/{n} ({h/n:.1%})"
-    verdict = primary["verdict"]
+    baselines = [r for r in rows if r["repo"] == "pooled" and r["bucket"] == "all"
+                 and r["cohort"] == primary["cohort"] and r["method"] != "coverage_lines"]
+    best = max(baselines, key=lambda r: r["budget"]["25"][0][0])
+    h, n = best["budget"]["25"][0][:2]
+    verdict = ml_rule(primary["line"], (h, n))
     if verdict == "undetermined":
-        verdict = "no (defer ML; the prespecified thresholds leave this result undecided)"
+        verdict = "borderline"
     return out, (f"ML experiment justified: {verdict} ({primary['cohort']}, 25% budget, "
-                 f"line {pair('line')}, original {pair('original')}).")
+                 f"line {pair('line')}, strongest baseline {best['method']} {h}/{n}, original {pair('original')}).")
 
 
 def med_cell(stat):
+    if stat is None:
+        return "—"
     value, bounds = stat
     bounds = f"{bounds[0]:.3g}–{bounds[1]:.3g}" if bounds else "unbounded"
     return f"{value:.3g} [{bounds}]"
@@ -115,10 +123,10 @@ def render_details(rows):
         if group != last:
             last = group
             parts += ["", "## " + " · ".join(group), "",
-                      "| Ranking | First position | Seconds | % suite time | 10% | 25% | 50% |",
-                      "|---|---:|---:|---:|---|---|---|"]
+                      "| Ranking | Timed n | First position | Seconds | % suite time | 10% | 25% | 50% |",
+                      "|---|---:|---:|---:|---:|---|---|---|"]
         cells = [" / ".join(fraction(*p) for p in r["budget"][str(b)]) for b in BUDGETS]
-        parts.append("| " + " | ".join([r["method"], *(med_cell(r[n]) for n in ("position", "seconds", "duration_pct")), *cells]) + " |")
+        parts.append("| " + " | ".join([r["method"], str(r["timed_n"]), *(med_cell(r[n]) for n in ("position", "seconds", "duration_pct")), *cells]) + " |")
     return "\n".join(parts) + "\n"
 
 
@@ -130,7 +138,7 @@ def section(screens, cases, rows):
         r = next((v for v in decisions if v["repo"] == "pooled" and v["cohort"] == c), None)
         counts = ["{}/{}".format(*r[m]) for m in ("line", "original")] if r else ["—", "—"]
         lines.append(f"| {c} | {counts[0]} | {counts[1]} |")
-    lines += ["", verdict, "", "Use reconstructed B first, then A, then mutants when a more direct cohort is empty. "
+    lines += ["", "Use reconstructed B first, then A, then mutants when a more direct cohort is empty. "
               "A clear lead means at least ten percentage points. The owner's rule leaves intermediate results undecided.",
               "", "### Screening", "", "| Release | Resolved commit | Suite | Mean minutes | Result |",
               "|---|---|---:|---:|---|"]
@@ -176,7 +184,7 @@ def section(screens, cases, rows):
               "overlap the size buckets. Absent means at least one changed production path lacks parent coverage. "
               "When all changed paths lack coverage, the plugin preserves the entire ordinary order.", "",
               "[Every ranking, budget, exact interval and time by repository, cohort and pooled stress bucket](round4/details.md). "
-              "Intervals assume independence. Changes from the same codebase and failures from one change are related.",
+              "Historical itsdangerous runs used a test-controlled clock and are excluded from wall-time summaries. Timed n is shown per row. Intervals assume independence. Changes from the same codebase and failures from one change are related.",
               "", "### Line recall at 25% by repository", "", "| Cohort | Repository | Line | Original |", "|---|---|---:|---:|"]
     for r in decisions:
         lines.append(f"| {r['cohort']} | {r['repo']} | {'{}/{}'.format(*r['line'])} | {'{}/{}'.format(*r['original'])} |")
@@ -192,7 +200,7 @@ def section(screens, cases, rows):
     lines += ["", "Selection favors runnable pure-Python projects, detected mutants and reproducible failures. "
               "Screening and replay timeouts can select against larger suites. All ranking inputs precede the candidate run. "
               "This experiment supplies no native real faults."]
-    return "\n".join(lines)
+    return "\n".join([*lines, "", verdict])
 
 
 def update_readme(rows):
@@ -244,7 +252,7 @@ def status(screens, cases, rows):
         "A repository may exhaust its matching fixes before reaching the target. The original gate remains PIVOT.",
         "", "## Exact Mac Terminal commands", "", "Run from the checkout, then wait for the background job before verifying.", "",
         "```sh", 'cd "$HOME/Documents/ChatGPT/failfirst 2/FailFirst"', "source .venv/bin/activate", "mkdir -p .work/unit-tmp",
-        'export TMPDIR="$PWD/.work/unit-tmp"', "unsetopt BG_NICE", "nohup caffeinate -i python3.12 -m spike.round4 > .work/round4.log 2>&1 &",
+        'export TMPDIR="$PWD/.work/unit-tmp"', "unsetopt BG_NICE", "nohup caffeinate -i python3.12 -m spike.round4 --cohort mutants --repo pypa/packaging --repo pallets/jinja --repo python-attrs/attrs --minutes 25 > .work/round4.log 2>&1 &",
         "round4_pid=$!", 'wait "$round4_pid"', "tail -n 30 .work/round4.log",
         "python3.12 -m spike.round4_report && python3.12 -m spike.verify && python3.12 -m spike.checkpoint 4",
         "git diff --stat", "git add results/round4 results/verification.jsonl results/feasibility_report.md README.md STATUS.md",
@@ -256,12 +264,18 @@ def write():
     cases = ledger("mutants") + ledger("reconstructed")
     screens = ledger("screens")
     rows = summaries(cases)
+    from spike.round4_crosscheck import check
+    body = section(screens, cases, rows)
+    check(rows, body)
     save("round4/metrics", rows)
     path = RESULTS / "round4/details.md"
     path.write_text(render_details(rows))
-    body = section(screens, cases, rows)
     path = RESULTS / "feasibility_report.md"
-    path.write_text(path.read_text().split("\n" + HEADER + " ·")[0].rstrip() + "\n\n" + body + "\n")
+    history = path.read_text().split("\n" + HEADER + " ·")[0]
+    history = history[history.index("## Stage 1"):].rstrip()
+    key_table = body.split("\n\n")[1]
+    path.write_text("# FailFirst feasibility report\n\n### Round 4 change recall at 25%\n\n" +
+                    key_table + "\n\n" + history + "\n\n" + body + "\n")
     update_readme(rows)
     (ROOT / "STATUS.md").write_text(status(screens, cases, rows))
     print(decision(rows)[1], flush=True)

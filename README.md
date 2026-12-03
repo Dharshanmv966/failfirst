@@ -30,14 +30,18 @@ python -m unittest -v tests.test_lines.PluginDemo.test_line_ranking_moves_failur
 
 ## Measured evidence
 
-| Existing experiment | Ordinary pytest order | File overlap |
-|---|---:|---:|
-| Mutants detected in the first 10% of tests | 7/45 | 26/45 |
-| Reconstructed fixes detected at 10%, 25%, 50% | 1/4, 2/4, 2/4 | 1/4, 2/4, 2/4 |
-| Live reconstructed-fix demo, first failing position | 40/634 | 40/634 |
+| Cohort and test budget | Ordinary pytest | File overlap | Line overlap |
+|---|---:|---:|---:|
+| Round 3 mutants, 10% | 7/45 | 27/45 | 45/45 |
+| Round 3 reconstructed fixes, 10% | 1/4 | 0/4 | 4/4 |
+| Round 4 mutants, 25% | 149/265 | 220/265 | 261/265 |
+| Round 4 reconstructed A, 25% | 6/16 | 9/16 | 15/16 |
+| Round 4 reconstructed B, 25% | — | — | — |
 
-Sources are [Stage 4 metrics](results/metrics.jsonl), [reconstructed-fix metrics](results/round2/metrics.jsonl) and [live demo records](results/round2/demo.jsonl). These historical file-overlap measurements precede the line-ranking upgrade.
+Cells count faulty changes detected within the stated fraction of tests. Round 3 line ranking had median first-failure position 1 in both cohorts. Its mutants were easy by construction. All four reconstructed fixes came from one project and one production file, retained the tests introduced with the fix, and used suites lasting seconds. Black failed baseline. Native real faults remain at zero. Round 4 B removes fix-aware tests; a dash means no denominator.
 
-The suites are small. All four reconstructed fixes touched one production file and retained tests written with knowledge of the fix. There are no qualifying native real faults yet. Round 3 line-ranking recall and time to first failure are **not yet run** on these upstream cohorts. See the [generated report](results/feasibility_report.md) for measured results and the [Mac run instructions](STATUS.md) to repeat the experiment.
+ML experiment justified: no (reconstructed A, 25% budget, line 15/16 (93.8%), strongest baseline coverage_overlap 9/16, original 6/16 (37.5%)).
+
+See the [Round 3 ledger](results/round3/metrics.jsonl), [Round 4 ledger](results/round4/metrics.jsonl), [feasibility report](results/feasibility_report.md) and [resume commands](STATUS.md).
 
 AI tools assisted with implementation, tests and documentation.

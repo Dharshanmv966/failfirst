@@ -43,7 +43,7 @@ def pytest_runtest_logstart(nodeid):
 
 def pytest_runtest_logreport(report):
     if os.environ.get("FAILFIRST_CLOCK") and report.failed:
-        failed_at_s.setdefault(report.nodeid, time.monotonic() - float(os.environ["FAILFIRST_START"]))
+        failed_at_s.setdefault(report.nodeid, time.clock_gettime(time.CLOCK_MONOTONIC) - float(os.environ["FAILFIRST_START"]))
 
 
 def pytest_sessionfinish():

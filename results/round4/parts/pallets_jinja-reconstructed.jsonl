@@ -1,0 +1,1 @@
+{"attempted": 8, "cohort": "reconstructed", "commit_sha": null, "defect_group_id": null, "duration_s": null, "outcome": null, "parent_sha": null, "reason": "target_met", "record_type": "checkpoint", "repo": "pallets/jinja", "retained": 5, "run_id": null, "source": null, "target": 5, "test_id": null}

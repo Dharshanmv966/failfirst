@@ -64,10 +64,10 @@ def run_suite(tree, env, roots, timeout, *, cov=True, pytest_args=(), frozen_ord
         if pytest_args:
             args.extend(pytest_args)
             extra["PYTHONPATH"] += ":" + str(ROOT)
-        start = time.monotonic()
+        start = time.clock_gettime(time.CLOCK_MONOTONIC)
         extra["FAILFIRST_START"] = str(start)
         command(args, tree, timeout, "collection_error", extra=extra, allowed=(0, 1))
-        wall = time.monotonic() - start
+        wall = time.clock_gettime(time.CLOCK_MONOTONIC) - start
         if not xml.exists() or not order.exists():
             raise Blocked("collection_error", "Missing pytest evidence")
         cases = parse_junit(xml, json.loads(order.read_text()))

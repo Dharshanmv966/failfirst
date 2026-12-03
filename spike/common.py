@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import signal
 import subprocess
 import sys
@@ -56,6 +57,8 @@ class Blocked(Exception):
 def command(args, cwd, timeout, reason, *, extra=None, allowed=(0,)):
     """Private HOME, allowlisted environment, disk log and whole-process-group deadline."""
     if DEADLINE is not None and list(args)[1:3] != ["worktree", "remove"]:
+        if shutil.disk_usage(WORK).free < 5 * 1024**3:
+            raise Blocked("disk_reserve", "Less than 5 GiB free before next command")
         remaining = DEADLINE - time.monotonic()
         if remaining <= 0:
             raise Blocked("timebox", "Stage deadline reached")
