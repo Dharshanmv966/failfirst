@@ -152,4 +152,46 @@ Sources: `round2/changes.jsonl`, `benchmarks.jsonl`, `screen.jsonl`, `pr.jsonl`,
 
 ## Round 3
 
-not yet run
+Black 24.8.0 ordinary suite — baseline_failed, 436 tests in 0.36 minutes.
+
+Each included change completed all six full-suite orders with matching outcomes. Seconds run from pytest process launch to its first failure report, including collection. Budget cells show change recall and failing-test recall, each with a two-sided 95% exact binomial interval. Related tests and changes limit the independence assumption.
+
+### Mutants
+
+Checkpoint — processed. completed 45
+
+| Ranking | Median position | Median seconds | 10% | 25% | 50% |
+|---|---:|---:|---|---|---|
+| original | 23 | 0.159 | 7/45 [6.5%, 29.5%] / 10/105 [4.7%, 16.8%] | 17/45 [23.8%, 53.5%] / 27/105 [17.7%, 35.2%] | 22/45 [33.7%, 64.2%] / 53/105 [40.5%, 60.4%] |
+| seeded_random | 22 | 0.158 | 4/45 [2.5%, 21.2%] / 4/105 [1.0%, 9.5%] | 8/45 [8.0%, 32.1%] / 18/105 [10.5%, 25.7%] | 8/45 [8.0%, 32.1%] / 35/105 [24.4%, 43.2%] |
+| fastest_first | 13 | 0.126 | 6/45 [5.1%, 26.8%] / 6/105 [2.1%, 12.0%] | 22/45 [33.7%, 64.2%] / 24/105 [15.2%, 32.1%] | 25/45 [40.0%, 70.4%] / 32/105 [21.9%, 40.2%] |
+| last_failed_first | 23 | 0.155 | 7/45 [6.5%, 29.5%] / 10/105 [4.7%, 16.8%] | 17/45 [23.8%, 53.5%] / 27/105 [17.7%, 35.2%] | 22/45 [33.7%, 64.2%] / 53/105 [40.5%, 60.4%] |
+| coverage_overlap | 1 | 0.125 | 27/45 [44.3%, 74.3%] / 27/105 [17.7%, 35.2%] | 44/45 [88.2%, 99.9%] / 48/105 [36.0%, 55.7%] | 44/45 [88.2%, 99.9%] / 79/105 [65.9%, 83.1%] |
+| coverage_lines | 1 | 0.124 | 45/45 [92.1%, 100.0%] / 55/105 [42.4%, 62.2%] | 45/45 [92.1%, 100.0%] / 79/105 [65.9%, 83.1%] | 45/45 [92.1%, 100.0%] / 103/105 [93.3%, 99.8%] |
+
+### Reconstructed fixes
+
+Checkpoint — processed. completed 4
+
+| Ranking | Median position | Median seconds | 10% | 25% | 50% |
+|---|---:|---:|---|---|---|
+| original | 277.0 | 0.615 | 1/4 [0.6%, 80.6%] / 1/4 [0.6%, 80.6%] | 2/4 [6.8%, 93.2%] / 2/4 [6.8%, 93.2%] | 2/4 [6.8%, 93.2%] / 2/4 [6.8%, 93.2%] |
+| seeded_random | 312.5 | 0.891 | 0/4 [0.0%, 60.2%] / 0/4 [0.0%, 60.2%] | 0/4 [0.0%, 60.2%] / 0/4 [0.0%, 60.2%] | 2/4 [6.8%, 93.2%] / 2/4 [6.8%, 93.2%] |
+| fastest_first | 332.5 | 0.304 | 0/4 [0.0%, 60.2%] / 0/4 [0.0%, 60.2%] | 1/4 [0.6%, 80.6%] / 1/4 [0.6%, 80.6%] | 1/4 [0.6%, 80.6%] / 1/4 [0.6%, 80.6%] |
+| last_failed_first | 277.0 | 0.607 | 1/4 [0.6%, 80.6%] / 1/4 [0.6%, 80.6%] | 2/4 [6.8%, 93.2%] / 2/4 [6.8%, 93.2%] | 2/4 [6.8%, 93.2%] / 2/4 [6.8%, 93.2%] |
+| coverage_overlap | 332.0 | 0.301 | 0/4 [0.0%, 60.2%] / 0/4 [0.0%, 60.2%] | 1/4 [0.6%, 80.6%] / 1/4 [0.6%, 80.6%] | 1/4 [0.6%, 80.6%] / 1/4 [0.6%, 80.6%] |
+| coverage_lines | 1.0 | 0.234 | 4/4 [39.8%, 100.0%] / 4/4 [39.8%, 100.0%] | 4/4 [39.8%, 100.0%] / 4/4 [39.8%, 100.0%] | 4/4 [39.8%, 100.0%] / 4/4 [39.8%, 100.0%] |
+
+### Native real
+
+Checkpoint — processed. No cases measured.
+
+### Black mutants
+
+Checkpoint — processed. unknown_or_preexisting_failure 3
+
+### Black reconstructed fixes
+
+Checkpoint — processed. unknown_or_preexisting_failure 2
+
+Sources are the parent snapshots and the screen, cases, parts, scores and metrics ledgers under `results/round3/`.

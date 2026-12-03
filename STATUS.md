@@ -8,7 +8,7 @@ Existing evidence includes 45 retained mutants, 4 reconstructed fixes and 0 elig
 
 ## Next
 
-Round 3 upstream measurements and Black experiments are **not yet run**.
+Round 3 has checkpoints. See results/round3/parts.jsonl for each part.
 
 Run these commands in the updated checkout on a networked Mac. The runner saves each case and each part. Repeat its command after an interruption. Use `--retry-excluded` to retry failed installations or other exclusions.
 
