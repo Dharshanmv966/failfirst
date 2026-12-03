@@ -198,11 +198,11 @@ class PluginDemo(unittest.TestCase):
         report = self.root.parent / "summary.json"
         outcomes = self.root.parent / "outcomes.json"
         baseline = None
-        for args, rank in [((), 2), (self.args, 1)]:
+        for args, position in [((), 2), (self.args, 1)]:
             status, _, log = self.run_pytest(*args, f"--failfirst-report={report}", f"--failfirst-outcomes={outcomes}")
             self.assertEqual(status, 1, log)
             self.assertEqual(json.loads(report.read_text()), dict(complete=True, collected=2,
-                             original_first=2, prioritized_first=rank))
+                             original_first=2, prioritized_first=position))
             observed = json.loads(outcomes.read_text())
             if baseline is None:
                 baseline = observed

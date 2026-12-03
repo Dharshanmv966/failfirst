@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from failfirst.diff import changed_lines
 from spike.common import (Blocked, CANDIDATES, COLLECT, Checkout, FLAKY, INSTALL,
-                          WORK, git, mirror, read, record, save, workers)
+                          git, mirror, read, record, save, workers)
 from spike.comparison import classify
 from spike.harness import evidence, prepare, run_suite
 from spike.mutator import apply, sample, sites

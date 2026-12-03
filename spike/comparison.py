@@ -1,5 +1,5 @@
 """Adjudicate completed runs against the parent, using exact pytest node IDs."""
-from spike.common import FAIL, FLAKY, PASS, PRE, SKIP
+from spike.common import FAIL, FLAKY, PASS, PRE
 
 
 def test_rows(rows):

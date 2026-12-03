@@ -1,7 +1,7 @@
 """Run ordinary and prioritized pytest against the same reconstructed fault."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from spike.common import WORK, Blocked, CANDIDATES, Checkout, FLAKY, RESULTS, mirror, read, record, save
+from spike.common import WORK, Blocked, CANDIDATES, Checkout, FLAKY, mirror, read, record, save
 from spike.harness import prepare, run_suite
 
 
@@ -12,7 +12,6 @@ def main():
         return
     change = kept[0]  # Predeclared ordering. No inspection of ranking scores.
     bare = mirror(change["repo"])
-    prior = RESULTS / (change["prior"] + ".jsonl")
     timeout = 3 * next(r["wall_s"] for r in read(change["prior"])
                        if r["record_type"] == "suite" and r["run_id"] == "prior")
     with TemporaryDirectory(dir=WORK) as tmp:

@@ -1,0 +1,24 @@
+name: Prioritized pytest
+on: [push]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # Replace with this repository's normal test dependencies.
+      - run: python -m pip install -e . pytest pytest-cov
+      # Replace Dharshanmv966/failfirst@REVISION with the reviewed action commit.
+      - uses: Dharshanmv966/failfirst@REVISION
+        with:
+          package: my_package
+          server: ${{ vars.FAILFIRST_URL }}
+          token: ${{ secrets.FAILFIRST_TOKEN }}

@@ -2,8 +2,8 @@
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import Mock, patch
-from spike import bugsinpy, common, harness, mutator, stage1, stage2, stage3
+from unittest.mock import patch
+from spike import bugsinpy, common, harness, stage1, stage2
 
 
 class BatchWiring(unittest.TestCase):

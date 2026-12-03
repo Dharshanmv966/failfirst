@@ -7,7 +7,7 @@ from statistics import median
 
 from spike.common import RESULTS, ROOT, read, record, save
 from spike.final_report import fraction
-from spike.metrics import BUDGETS, METHODS, interval
+from spike.metrics import BUDGETS, interval
 from spike.round4_screen import key
 from spike.round4_sources import PROJECTS
 

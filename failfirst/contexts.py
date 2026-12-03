@@ -1,5 +1,4 @@
 """Collect setup, call and teardown contexts into inclusive parent-line ranges."""
-from pathlib import Path
 
 
 def compact(numbers):

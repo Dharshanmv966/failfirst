@@ -1,0 +1,52 @@
+name: FailFirst
+description: Run the full serial pytest suite using first-parent coverage
+inputs:
+  package:
+    description: Import name to measure with pytest-cov
+    required: true
+  server:
+    description: Service base URL (empty uses the Actions cache)
+    default: ''
+  token:
+    description: Repository API token for server mode
+    default: ''
+  variant:
+    description: Stable matrix or suite identifier
+    default: default
+runs:
+  using: composite
+  steps:
+    - id: parent
+      shell: bash
+      run: |
+        if parent=$(git rev-parse --verify HEAD^1); then
+          echo "sha=$parent" >> "$GITHUB_OUTPUT"
+        fi
+    - uses: actions/cache/restore@v4
+      id: restore
+      if: inputs.server == '' && steps.parent.outputs.sha != ''
+      continue-on-error: true
+      with:
+        path: ~/.cache/failfirst-action/snapshot.gz
+        key: failfirst-snapshot-${{ runner.os }}-${{ inputs.variant }}-${{ steps.parent.outputs.sha }}
+    - id: suite
+      shell: bash
+      env:
+        FF_URL: ${{ inputs.server }}
+        FF_TOKEN: ${{ inputs.token }}
+        FF_PACKAGE: ${{ inputs.package }}
+        FF_VARIANT: ${{ inputs.variant }}
+        FF_CACHE_HIT: ${{ steps.restore.outputs.cache-hit }}
+      run: python "$GITHUB_ACTION_PATH/ci/action.py"
+    - id: save
+      uses: actions/cache/save@v4
+      if: "!cancelled() && inputs.server == '' && steps.suite.outputs.captured != ''"
+      continue-on-error: true
+      with:
+        path: ~/.cache/failfirst-action/snapshot.gz
+        key: failfirst-snapshot-${{ runner.os }}-${{ inputs.variant }}-${{ steps.suite.outputs.captured }}
+    - if: "!cancelled() && steps.save.outcome == 'failure'"
+      shell: bash
+      run: |
+        echo "::warning::FailFirst cache publication failed; running ordinary pytest"
+        python -m pytest -p no:failfirst

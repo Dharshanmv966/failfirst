@@ -7,7 +7,6 @@ import tomllib
 from spike import common
 from spike.common import Blocked, Checkout, WORK, command, git, mirror, read, record, save
 from spike.harness import license_evidence, run_suite
-from spike.round4_sources import PROJECTS
 
 PREFIX = "round4/"
 
