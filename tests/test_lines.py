@@ -88,6 +88,18 @@ class RankingTests(unittest.TestCase):
         self.assertEqual(rank("coverage_lines", prior, changed), expected[2:])
         self.assertEqual(compact({1, 2, 4, 6, 7, 8}), [[1, 2], [4, 4], [6, 8]])
 
+    def test_new_tests_lead_without_known_coverage(self):
+        prior = {"old": {"files": []}}
+        self.assertEqual(ordered_tests(["old", "new"], prior, {}, "coverage_lines"), ["new", "old"])
+
+    def test_cli_forwards_full_suite_and_exit_code(self):
+        from failfirst.cli import main
+        with patch("pytest.main", return_value=1) as run:
+            self.assertEqual(main(["capture", "--snapshot", "out", "--package", "pkg", "--", "-q"]), 1)
+            run.assert_called_with(["-q", "--failfirst-save=out", "--cov=pkg", "--cov-context=test"])
+            main(["prioritize", "--parent", "in", "--report", "r"])
+            run.assert_called_with(["--failfirst-parent=in", "--failfirst-run=capture", "--failfirst-report=r"])
+
     def test_version_one_loads_and_bad_rows_rejected(self):
         base = dict(record_type="test", commit_sha="parent", test_id="a", files=["x.py"],
                     outcome="Pass", duration_s=2, run_id="capture")
@@ -181,6 +193,28 @@ class PluginDemo(unittest.TestCase):
                 self.assertEqual((status, order), (1, ordinary), log)
                 self.assertIn("1 failed, 1 passed", log)
                 self.assertEqual(log.count("FailFirst warning:"), 1, log)
+
+    def test_reports_observed_ranks_and_identical_outcomes(self):
+        report = self.root.parent / "summary.json"
+        outcomes = self.root.parent / "outcomes.json"
+        baseline = None
+        for args, rank in [((), 2), (self.args, 1)]:
+            status, _, log = self.run_pytest(*args, f"--failfirst-report={report}", f"--failfirst-outcomes={outcomes}")
+            self.assertEqual(status, 1, log)
+            self.assertEqual(json.loads(report.read_text()), dict(complete=True, collected=2,
+                             original_first=2, prioritized_first=rank))
+            observed = json.loads(outcomes.read_text())
+            if baseline is None:
+                baseline = observed
+            self.assertEqual(observed, baseline)
+            self.assertEqual(sorted(observed.values()), ["failed", "passed"])
+        status, _, log = self.run_pytest(*self.args, "-x", f"--failfirst-report={report}")
+        self.assertEqual(status, 1, log)
+        self.assertFalse(json.loads(report.read_text())["complete"])
+        status, _, log = self.run_pytest(f"--failfirst-report={self.root}", f"--failfirst-save={self.root}")
+        self.assertEqual(status, 1, log)
+        self.assertIn("capture disabled", log)
+        self.assertIn("could not save run report", log)
 
     def test_git_diff_error_and_non_repository_keep_order(self):
         with patch.dict(os.environ, GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="diff.orderFile",

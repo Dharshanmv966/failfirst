@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import tempfile
 
+from .report import warn
 from .contexts import coverage_lines
 
 FLAKY, PASS, SKIP = "Flaky(suspected)", "Pass", "Skipped(unknown, not pass)"
@@ -41,6 +42,12 @@ class Snapshot:
     def pytest_sessionfinish(self, session, exitstatus):
         if exitstatus not in (0, 1):
             return
+        try:
+            self.save(session)
+        except Exception as exc:
+            warn(session.config, f"could not save snapshot: {exc}")
+
+    def save(self, session):
         from coverage import Coverage
         import pytest
         ids = [i.nodeid for i in session.items]

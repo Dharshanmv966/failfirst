@@ -9,7 +9,7 @@ def ordered_tests(items, prior, changed, method, *, node_id=None):
     points = {path: sorted(lines) for path, lines in changed.items()}
 
     if not any(points.keys() & row["files"] for row in prior.values()):
-        return list(items)
+        return sorted(items, key=lambda item: (node_id(item) if node_id else item) in prior)
 
     def priority(item):
         node = node_id(item) if node_id is not None else item

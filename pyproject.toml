@@ -9,6 +9,9 @@ description = "Prioritize complete serial pytest suites using first-parent cover
 requires-python = ">=3.10"
 dependencies = ["pytest>=7", "pytest-cov>=5"]
 
+[project.scripts]
+failfirst = "failfirst.cli:main"
+
 [project.entry-points.pytest11]
 failfirst = "failfirst.plugin"
 

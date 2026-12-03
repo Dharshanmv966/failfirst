@@ -2,7 +2,6 @@
 
 Installed via the failfirst pytest11 entry point.
 """
-import sys
 from pathlib import Path
 import subprocess
 
@@ -10,11 +9,14 @@ import pytest
 from .diff import changed_lines, git_bytes
 from .ranking import ordered_tests
 from .reader import parent_features
+from .report import RunReport, warn
 from .snapshot import Snapshot, repo_node
 
 
 def pytest_addoption(parser):
     group = parser.getgroup("FailFirst")
+    group.addoption("--failfirst-report", metavar="JSON", help="write observed first-failure positions")
+    group.addoption("--failfirst-outcomes", metavar="JSON", help="write completed per-test outcomes")
     group.addoption("--failfirst-ranking", choices=("coverage_lines", "coverage_overlap"),
                     default="coverage_lines", help="rank by parent lines or files")
     group.addoption("--failfirst-save", metavar="JSONL", help="save this full suite for the next commit")
@@ -23,6 +25,16 @@ def pytest_addoption(parser):
 
 
 def pytest_configure(config):
+    report = config.getoption("--failfirst-report")
+    if report:
+        config.pluginmanager.register(RunReport(report, config.getoption("--failfirst-outcomes")), "failfirst-report")
+    try:
+        configure_capture(config)
+    except Exception as exc:
+        warn(config, f"capture disabled: {exc}")
+
+
+def configure_capture(config):
     output = config.getoption("--failfirst-save")
     if not output:
         return
@@ -43,8 +55,12 @@ def pytest_configure(config):
     config.pluginmanager.register(Snapshot(output, root, shas[0], shas[1] if len(shas) > 1 else None))
 
 
-@pytest.hookimpl(trylast=True)
+@pytest.hookimpl(hookwrapper=True, tryfirst=True)
 def pytest_collection_modifyitems(config, items):
+    yield
+    report = config.pluginmanager.getplugin("failfirst-report")
+    if report:
+        report.original = [item.nodeid for item in items]
     path = config.getoption("--failfirst-parent")
     run = config.getoption("--failfirst-run")
     if path is None and run is None:
@@ -63,11 +79,6 @@ def pytest_collection_modifyitems(config, items):
     except Exception as exc:
         # Optional ordering must never turn a usable pytest collection into an error.
         # Terminal output bypasses pytest's -W error and capture settings.
-        msg = "FailFirst warning: keeping pytest order. " + " ".join(str(exc).splitlines())
-        terminal = config.pluginmanager.getplugin("terminalreporter")
-        if terminal:
-            terminal.write_line(msg)
-        else:
-            print(msg, file=sys.stderr)
+        warn(config, "keeping pytest order. " + " ".join(str(exc).splitlines()))
         return
     items[:] = ranked

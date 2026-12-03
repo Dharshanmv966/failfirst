@@ -50,3 +50,5 @@ The final resume used the saved mutant attempts for packaging, Jinja and attrs w
 ## Engineering MVP
 
 Use the Round 4 line ranking with first-parent features. Preserve original collection order for known tests when no changed path has coverage. Count failure positions after execution to avoid leakage. Use PostgreSQL unique constraints for replay safety across workers. Store gzip bytes on a shared volume so the database only coordinates identity and statistics. Start with synchronous requests and a local disk storage interface. A separate queue or cache would need a measured workload justification.
+
+Keep the position report small and emit per-test outcomes separately for optional ingestion. Preserve null positions for incomplete or green suites. Capture and report storage failures emit terminal warnings even when pytest treats Python warnings as errors.
