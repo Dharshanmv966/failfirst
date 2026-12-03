@@ -1,10 +1,11 @@
 """Screen a release twice and record the upstream dependency declarations used."""
+import json
 import sys
 import time
 import tomllib
 
 from spike import common
-from spike.common import Blocked, Checkout, WORK, command, mirror, read, record, save
+from spike.common import Blocked, Checkout, WORK, command, git, mirror, read, record, save
 from spike.harness import license_evidence, run_suite
 from spike.round4_sources import PROJECTS
 
@@ -60,6 +61,11 @@ def environment(tree, repo):
     command([py, "-m", "pip", "install", "--index-url", "https://pypi.org/simple",
              "--retries", "1", "--timeout", "10", "pytest>=7,<9", "pytest-cov==6.0.0",
              "-e", *deps], tree, 220, "install_error", extra=extra)
+    packages = command([py, "-m", "pip", "list", "--format=json"], tree, 20, "install_error", extra=extra)
+    installed = {p["name"]: p["version"] for p in json.loads(packages.read_text())}
+    sha = git(["rev-parse", "HEAD"], tree)
+    save(PREFIX + "environments/" + key(repo) + "-" + sha,
+         [record("environment", repo=repo, commit_sha=sha, requirements=deps, packages=installed)])
     return (py, base), dict(TMPDIR=str(tmp), PYTEST_DISABLE_PLUGIN_AUTOLOAD="",
                             PIP_NO_INDEX="1", PIP_NO_INPUT="1", PIP_CACHE_DIR=str(WORK / "pip-cache"),
                             LANG="en_US.UTF-8", LC_ALL="en_US.UTF-8", TZ="UTC")

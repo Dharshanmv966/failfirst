@@ -80,9 +80,14 @@ def command(args, cwd, timeout, reason, *, extra=None, allowed=(0,)):
         try:
             code = proc.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
-            os.killpg(proc.pid, signal.SIGKILL)
-            proc.wait()
             raise Blocked("timeout", f"{reason} exceeded {timeout:.2f}s")
+        finally:
+            # A test server can outlive pytest, even after pytest exits normally.
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait()
     if code not in allowed:
         tails = []
         for stream in (path, errors):

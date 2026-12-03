@@ -56,7 +56,11 @@ def snapshot(tree, env, extra, screen, sha, opts, release):
         with gzip.open(path, "rt") as f:
             cached = json.load(f)
         if cached["opts"] == opts:
-            return cached["rows"], cached["wall"]
+            rows = cached["rows"]
+            if not rows or any(r["repo"] != repo or r["commit_sha"] != sha or r["snapshot_size"] != len(rows)
+                               for r in rows) or len({r["test_id"] for r in rows}) != len(rows):
+                raise Blocked("invalid_parent", str(path))
+            return rows, cached["wall"]
     base = screen["wall_s"]
     # A different fixed revision can have a substantially different suite.
     first_limit = 3 * base if release else 270
@@ -164,9 +168,15 @@ def run_cohort(screen, cohort, retry, deadline):
     goal = 60 if cohort == "mutants" else 5
     def retained():
         return sum(r["reason"] == "kept" for r in old.values())
+    def needs_b(row):
+        return bool(row and retry and row["reason"] == "kept" and cohort == "reconstructed"
+                    and row.get("variant_b") not in {"kept", "only_fix_aware"})
+
     def pending(job):
         row = old.get(job["defect_group_id"])
-        return row is None or (retry and row["reason"] != "kept") or (row["reason"] == "timebox")
+        if retained() >= goal:
+            return needs_b(row)
+        return row is None or needs_b(row) or (retry and row["reason"] != "kept") or row["reason"] == "timebox"
     def batch(tree, parent, jobs):
         opts = ["--deselect=" + n for n in screen["deselected"]]
         env, extra = environment(tree, repo)
@@ -174,8 +184,6 @@ def run_cohort(screen, cohort, retry, deadline):
         if jobs is None:
             jobs = mutant_jobs(tree, parent, prior)
         for job in jobs:
-            if retained() >= goal:
-                break
             if not pending(job):
                 continue
             if time.monotonic() >= deadline:
@@ -184,25 +192,39 @@ def run_cohort(screen, cohort, retry, deadline):
             result = attempt(evaluate, tree, bare, env, extra, opts, base, prior, job)
             if time.monotonic() >= deadline and result["reason"] == "timeout":
                 result["reason"] = "timebox"
-            old[job["defect_group_id"]] = record("attempt", **job, **result)
+            previous = old.get(job["defect_group_id"])
+            if needs_b(previous):
+                if (result.get("reason") == "kept" and result["failing_ids"] == previous["failing_ids"]
+                        and result["fix_aware_ids"] == previous["fix_aware_ids"]):
+                    for field in ("variant_b", "b_scores", "b_detail"):
+                        if field in result:
+                            previous[field] = result[field]
+                else:
+                    previous["b_retry_detail"] = result.get("detail", result["reason"])
+            else:
+                old[job["defect_group_id"]] = record("attempt", **job, **result)
             save(ledger, old.values())
             print(repo, cohort, job["defect_group_id"][:20], result["reason"], retained(), flush=True)
-    if retained() < goal:
+    if retained() < goal or any(needs_b(r) for r in old.values()):
         if cohort == "mutants":
             with Checkout(bare, release) as tree:
                 batch(tree, release, None)
         else:
             for job in mine(bare, repo, release):
-                if retained() >= goal:
-                    break
                 if not pending(job):
                     continue
                 if time.monotonic() >= deadline:
                     raise Blocked("timebox", "resume remaining fixes")
-                with Checkout(bare, job["parent_sha"]) as tree:
-                    result = attempt(batch, tree, job["parent_sha"], [job])
+                def fixed_parent():
+                    with Checkout(bare, job["parent_sha"]) as tree:
+                        batch(tree, job["parent_sha"], [job])
+                result = attempt(fixed_parent)
                 if isinstance(result, dict):
-                    old[job["defect_group_id"]] = record("attempt", repo=repo, cohort=cohort, **job, **result)
+                    previous = old.get(job["defect_group_id"])
+                    if needs_b(previous):
+                        previous["b_retry_detail"] = result.get("detail", result["reason"])
+                    else:
+                        old[job["defect_group_id"]] = record("attempt", repo=repo, cohort=cohort, **job, **result)
                     save(ledger, old.values())
     return dict(reason="target_met" if retained() >= goal else "candidates_exhausted",
                 retained=retained(), attempted=len(old), target=goal)
@@ -211,11 +233,14 @@ def run_cohort(screen, cohort, retry, deadline):
 def part(screen, cohort, retry, deadline):
     ledger = "round4/parts/" + key(screen["repo"]) + "-" + cohort
     old = read(ledger)
-    if old and (old[0]["reason"] == "target_met" or (not retry and old[0]["reason"] not in ("timeout", "timebox"))):
+    if old and ((old[0]["reason"] == "target_met" and (cohort == "mutants" or not retry))
+                or (not retry and old[0]["reason"] not in ("timeout", "timebox"))):
         return
     common.DEADLINE = deadline
     try:
         status = attempt(run_cohort, screen, cohort, retry, deadline)
+        if time.monotonic() >= deadline and status["reason"] != "target_met":
+            status["reason"] = "timebox"
         save(ledger, [record("checkpoint", repo=screen["repo"], cohort=cohort, **status)])
         print(screen["repo"], cohort, status, flush=True)
     finally:

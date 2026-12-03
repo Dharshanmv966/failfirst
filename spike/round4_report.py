@@ -149,6 +149,21 @@ def section(screens, cases, rows):
             keep = lambda group: sum(c["reason"] == "kept" for c in group)
             b = Counter(c.get("variant_b") for c in a)
             lines.append(f"| {repo} | {keep(m)}/{len(m)} | {keep(a)}/{len(a)} | {b['kept']} | {b['only_fix_aware']} |")
+    lines += ["", "#### Exclusions and time boxes", ""]
+    for s in screens:
+        if not s["eligible"]:
+            explain = s.get("detail", s["reason"]).splitlines()[0]
+            lines.append(f"- {s['repo']} · {s['reason']}. {len(s.get('failures', {}))} baseline failures. {explain}")
+            continue
+        items = []
+        for part in ("mutants", "reconstructed"):
+            checkpoints = read("round4/parts/" + key(s["repo"]) + "-" + part)
+            status = checkpoints[0]["reason"] if checkpoints else "pending"
+            drops = Counter(c["reason"] for c in cases if c["repo"] == s["repo"] and c["cohort"] == part
+                            and c["reason"] != "kept")
+            details = ", ".join(f"{n} {reason}" for reason, n in sorted(drops.items()))
+            items.append(f"{part} {status}" + (f" ({details})" if details else ""))
+        lines.append(f"- {s['repo']} · " + ". ".join(items) + ".")
     lines += ["", "A retains the fixed revision's tests. B removes changed test definitions and their parameters from "
               "the parent ranking pool and child failure set. B times come from a filtered replay when the pool changes. "
               "Dropped B replays and empty parts retain their reason in the case and part ledgers. "
