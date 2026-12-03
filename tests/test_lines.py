@@ -139,7 +139,7 @@ class PluginDemo(unittest.TestCase):
         dest = cls.root.parent / "order.json"
         env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", PYTHONPATH=str(common.ROOT),
                    COVERAGE_FILE=str(cls.root.parent / ".coverage"), FAILFIRST_ORDER=str(dest))
-        result = subprocess.run([pytest_python(), "-m", "pytest", "-q", "-W", "error",
+        result = subprocess.run([pytest_python(), "-m", "pytest", "--rootdir", cls.root, "-q", "-W", "error",
                                  "-p", "no:cacheprovider", "-p", "spike.probe_plugin", "-p", "spike.prioritize", "-p", "pytest_cov.plugin",
                                  *args], cwd=cls.root, capture_output=True, text=True, env=env, timeout=30)
         return result.returncode, json.loads(dest.read_text()), result.stdout + result.stderr
@@ -196,6 +196,22 @@ class PluginDemo(unittest.TestCase):
                 status, order, log = self.run_pytest(*self.args)
         self.assertEqual((status, order), (0, ["test_outside.py::test_passes"]))
         self.assertEqual(log.count("FailFirst warning:"), 1)
+
+    def test_absent_changed_file_preserves_full_live_suite(self):
+        with common.Checkout(self.root, self.parent) as tree:
+            (tree / "brand_new.py").write_text("x = 1\n")
+            commit(tree)
+            # Put a slower test first to distinguish fallback from duration sorting.
+            rows = [json.loads(line) for line in self.snapshot.read_text().splitlines()]
+            rows[0]["duration_s"], rows[1]["duration_s"] = 5, 1
+            path = self.root.parent / "absent-parent.jsonl"
+            path.write_text("\n".join(json.dumps(r) for r in rows))
+            with patch.object(type(self), "root", tree):
+                normal = self.run_pytest()
+                ranked = self.run_pytest(f"--failfirst-parent={path}", "--failfirst-run=capture")
+            self.assertEqual(ranked[:2], normal[:2])
+            self.assertEqual(len(ranked[1]), 2)
+            self.assertIn("2 passed", ranked[2])
 
     def test_missing_first_parent_keeps_green_suite_green(self):
         with common.Checkout(self.root, self.parent) as tree:

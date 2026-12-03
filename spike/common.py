@@ -62,10 +62,12 @@ def command(args, cwd, timeout, reason, *, extra=None, allowed=(0,)):
         timeout = min(timeout, remaining)
     private = WORK / "home"
     private.mkdir(parents=True, exist_ok=True)
+    scratch = WORK / "tmp"
+    scratch.mkdir(exist_ok=True)
     logs = WORK / "logs"
     logs.mkdir(exist_ok=True)
     path = logs / (uuid.uuid4().hex + ".log")
-    env = dict(PATH="/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", HOME=str(private),
+    env = dict(PATH="/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", HOME=str(private), TMPDIR=str(scratch),
                LANG="en_US.UTF-8", LC_ALL="C", PYTHONUTF8="1", PYTHONNOUSERSITE="1",
                GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0",
                PIP_CONFIG_FILE=os.devnull, PIP_DISABLE_PIP_VERSION_CHECK="1",

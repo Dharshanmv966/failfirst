@@ -34,7 +34,7 @@ def prepare(tree):
     return py, target
 
 
-def run_suite(tree, env, roots, timeout, *, cov=True, pytest_args=(), frozen_order=None, timings=None):
+def run_suite(tree, env, roots, timeout, *, cov=True, pytest_args=(), frozen_order=None, timings=None, diagnostics=None, extra_env=None):
     py, target = env
     with tempfile.TemporaryDirectory(dir=WORK) as tmp:
         out = Path(tmp)
@@ -45,6 +45,9 @@ def run_suite(tree, env, roots, timeout, *, cov=True, pytest_args=(), frozen_ord
                      PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", FAILFIRST_ORDER=str(order),
                      PYTHONPATH=":".join(map(str, [tree / "src", tree, ROOT / "spike", target])),
                      COVERAGE_FILE=str(out / ".coverage"), PYTHONHASHSEED="0")
+        extra.update(extra_env or {})
+        if extra_env and extra_env.get("PYTEST_DISABLE_PLUGIN_AUTOLOAD") == "":
+            extra.pop("PYTEST_DISABLE_PLUGIN_AUTOLOAD")
         if frozen_order is not None:
             plan = out / "plan.json"
             plan.write_text(json.dumps(frozen_order))
@@ -52,7 +55,9 @@ def run_suite(tree, env, roots, timeout, *, cov=True, pytest_args=(), frozen_ord
         if timings is not None:
             extra["FAILFIRST_CLOCK"] = str(out / "clock.json")
         if cov:
-            args += ["-p", "pytest_cov.plugin", "--cov-context=test", "--cov-report="]
+            if "PYTEST_DISABLE_PLUGIN_AUTOLOAD" in extra:
+                args += ["-p", "pytest_cov.plugin"]
+            args += ["--cov-context=test", "--cov-report="]
             for root in roots:
                 module = root.removeprefix("src/").removesuffix(".py").replace("/", ".")
                 args += ["--cov", module]
@@ -66,6 +71,12 @@ def run_suite(tree, env, roots, timeout, *, cov=True, pytest_args=(), frozen_ord
         if not xml.exists() or not order.exists():
             raise Blocked("collection_error", "Missing pytest evidence")
         cases = parse_junit(xml, json.loads(order.read_text()))
+        if diagnostics is not None:
+            for case in ElementTree.parse(xml).iter("testcase"):
+                for element in (*case.findall("failure"), *case.findall("error")):
+                    prop = case.find("./properties/property[@name='failfirst_nodeid']")
+                    if prop is not None:
+                        diagnostics[prop.get("value")] = (element.get("message") or element.text or "pytest failure")[-500:]
         if timings is not None:
             clock = json.loads((out / "clock.json").read_text())
             if clock["executed"] != [node for node, _, _ in cases]:

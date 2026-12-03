@@ -2,6 +2,8 @@
 import json
 import os
 import time
+
+import pytest
 from pathlib import Path
 
 
@@ -17,7 +19,14 @@ executed = []
 failed_at_s = {}
 
 
-def pytest_collection_modifyitems(items):
+@pytest.hookimpl(trylast=True)
+def pytest_collection_modifyitems(config, items):
+    exclusions = os.environ.get("FAILFIRST_EXCLUSIONS")
+    if exclusions:
+        excluded = set(json.loads(Path(exclusions).read_text()))
+        dropped = [item for item in items if item.nodeid in excluded]
+        items[:] = [item for item in items if item.nodeid not in excluded]
+        config.hook.pytest_deselected(items=dropped)
     plan = os.environ.get("FAILFIRST_PLAN")
     if plan:
         order = json.loads(Path(plan).read_text())

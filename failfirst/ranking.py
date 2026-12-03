@@ -8,6 +8,9 @@ def ordered_tests(items, prior, changed, method, *, node_id=None):
     """A stable sort leaves exact ties in the supplied pytest order."""
     points = {path: sorted(lines) for path, lines in changed.items()}
 
+    if not any(points.keys() & row["files"] for row in prior.values()):
+        return list(items)
+
     def priority(item):
         node = node_id(item) if node_id is not None else item
         if node not in prior:
