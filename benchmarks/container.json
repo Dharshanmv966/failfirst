@@ -1,0 +1,1 @@
+{"workers": "1", "cpus": 10, "kernel": "7.0.12-linuxkit", "architecture": "aarch64", "cpu_quota": "max 100000", "memory_limit": "max"}

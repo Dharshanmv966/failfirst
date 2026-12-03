@@ -1,0 +1,10 @@
+{
+  "workers": [1, 2, 4],
+  "ingest": {"executor": "ramping-arrival-rate", "startRate": 10, "timeUnit": "1s", "preAllocatedVUs": 32, "maxVUs": 64, "stages": [{"target": 100, "duration": "4s"}, {"target": 200, "duration": "4s"}]},
+  "duplicate": {"executor": "constant-vus", "vus": 32, "duration": "5s"},
+  "download": {"executor": "constant-vus", "vus": 8, "duration": "5s"},
+  "stats": {"executor": "constant-vus", "vus": 8, "duration": "5s"},
+  "large": {"executor": "constant-vus", "vus": 1, "duration": "5s"},
+  "small_tests": 32,
+  "snapshot_tests": 128
+}
