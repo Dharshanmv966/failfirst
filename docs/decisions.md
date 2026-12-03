@@ -46,3 +46,7 @@ Keep cohorts separate. Use pooled reconstructed B for the ML decision when it ex
 The inspection command `pgrep -f '/failfirst 2/FailFirst/.work/round4-envs/pallets_werkzeug/bin/[p]ython'` returned `sysmond service not found; Cannot get process list`. Use owned job completion, process-group cleanup and the batch lock for cleanup checks. The process launcher now reaps its own process group after a normal exit as well as a timeout.
 
 The final resume used the saved mutant attempts for packaging, Jinja and attrs with one 25-minute budget per repository. It retained verified cases when a part ran out of time. The sandbox process-list service was unavailable. A host-level lookup confirmed stale Werkzeug servers confined to this checkout, and a path-scoped termination removed them. The final ML comparison uses the strongest of the five baselines and labels the intermediate band borderline. The separate cross-check counts first-failure positions directly.
+
+## Engineering MVP
+
+Use the Round 4 line ranking with first-parent features. Preserve original collection order for known tests when no changed path has coverage. Count failure positions after execution to avoid leakage. Use PostgreSQL unique constraints for replay safety across workers. Store gzip bytes on a shared volume so the database only coordinates identity and statistics. Start with synchronous requests and a local disk storage interface. A separate queue or cache would need a measured workload justification.
