@@ -25,6 +25,56 @@ def verify_round3():
         raise ValueError("Round 3 derived ledgers differ from cases. Resume python3.12 -m spike.round3")
 
 
+def verify_round4():
+    import gzip
+    import json
+    from functools import lru_cache
+    from spike.metrics import score
+    from spike.round4_cases import plans
+    from spike.round4_report import ledger, summaries
+    from spike.round4_screen import key
+
+    @lru_cache(maxsize=2)
+    def parent(repo, sha):
+        path = RESULTS / "round4/parents" / (key(repo) + "-" + sha + ".json.gz")
+        with gzip.open(path, "rt") as f:
+            prior = json.load(f)["rows"]
+        if not prior or any(r["commit_sha"] != sha or r["repo"] != repo or r["snapshot_size"] != len(prior)
+                            for r in prior):
+            raise ValueError("Invalid Round 4 parent snapshot")
+        return prior
+
+    all_cases = ledger("mutants") + ledger("reconstructed")
+    for case in all_cases:
+        if case["reason"] != "kept":
+            continue
+        prior = parent(case["repo"], case["parent_sha"])
+        passed = {r["test_id"] for r in prior if r["outcome"] == "Pass"}
+        failures = set(case["failing_ids"])
+        if not failures or failures - passed:
+            raise ValueError("Failure absent from the passing parent observations")
+        aware = set(case["fix_aware_ids"])
+        variants = [(case["scores"], set())]
+        if case.get("variant_b") == "kept":
+            variants.append((case["b_scores"], aware))
+        if case.get("variant_b") == "only_fix_aware" and failures - aware:
+            raise ValueError("Dropped a detectable B case")
+        for rows, excluded in variants:
+            if [r["method"] for r in rows] != list(METHODS):
+                raise ValueError("Incomplete Round 4 ranking set")
+            orders = plans(prior, case["changed_lines"], excluded)
+            for r in rows:
+                order = orders[r["method"]]
+                gold = failures - excluded
+                expected = score(order, gold)
+                if any(r[k] != v for k, v in expected.items()):
+                    raise ValueError("Round 4 score differs from frozen parent ranking")
+                if not 0 < r["first_failure_s"] <= r["wall_s"] or order[r["first_position"]-1] != r["first_failure_id"]:
+                    raise ValueError("Inconsistent Round 4 timing or failure ID")
+    if summaries(all_cases) != read("round4/metrics"):
+        raise ValueError("Stale Round 4 metrics. Run python3.12 -m spike.round4_report")
+
+
 def validate():
     for path in RESULTS.rglob("*.jsonl"):
         name = str(path.relative_to(RESULTS).with_suffix(""))
@@ -37,6 +87,7 @@ def validate():
                 if r["duration_s"] is None or r["duration_s"] < 0:
                     raise ValueError(f"Invalid duration in {name}")
     verify_round3()
+    verify_round4()
     decision, = read("decision")
     real = unique_changes(read("real_attempts"))
     mutants = unique_changes(read("mutants"))

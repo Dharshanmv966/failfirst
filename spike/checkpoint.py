@@ -110,6 +110,9 @@ def checkpoint(stage):
                   "```", "", "Inspect the report and exclusions before committing or pushing. "
                   "The fixture demo and capture/rank commands are in README.md.", ""]
     (ROOT / "STATUS.md").write_text("\n".join(status))
+    if stage == 4 and read("round4/sources"):
+        from spike.round4_report import write
+        write()
 
 
 

@@ -6,12 +6,12 @@ import time
 import unittest
 from unittest.mock import Mock, patch
 
-from failfirst.diff import changed_lines
-from spike import common, netcheck
+from spike import black_diagnose, common, netcheck
 from spike import round4_cases as cases
 from spike import round4_changes as changes
 from spike import round4_report as report
 from spike import round4_screen as screen
+from spike import round4_sources as sources
 from spike.round3 import make_candidate
 from tests.test_lines import commit, pytest_python
 
@@ -52,6 +52,36 @@ class Round4Logic(unittest.TestCase):
             self.assertEqual(screen.requirements(tree, "p/x"), [".", "-r", "tests/requirements.txt"])
             self.assertEqual(screen.key("p/x"), "p_x")
 
+    def test_nested_group_and_cycle(self):
+        groups = {"tests": [{"include-group": "base"}, "pretend"], "base": ["pytest"]}
+        self.assertEqual(screen.expand_group(groups, "tests"), ["pytest", "pretend"])
+        groups["base"] = [{"include-group": "tests"}]
+        with self.assertRaises(common.Blocked):
+            screen.expand_group(groups, "tests")
+
+    def test_source_acquisition_checkpoints_each_repo(self):
+        with tempfile.TemporaryDirectory(dir=common.WORK) as tmp, patch.object(common, "RESULTS", Path(tmp)), \
+                patch.object(sources, "PROJECTS", {"one": ("v1", ()), "two": ("v2", ())}), \
+                patch.object(sources, "mirror"), patch.object(sources, "git", side_effect=[
+                    common.Blocked("source_unavailable","offline"), "second", "first"]) as git:
+            self.assertIsNone(sources.acquire()["one"]["commit_sha"])
+            self.assertEqual(sources.acquire()["two"]["commit_sha"], "second")
+            self.assertEqual(sources.acquire(True)["one"]["commit_sha"], "first")
+            self.assertEqual(git.call_count, 3)
+
+    def test_black_diagnosis_limits_collection_order(self):
+        def run(*args, diagnostics, **kwargs):
+            names = [f"t{i}" for i in range(24)]
+            diagnostics.update({n: "expected 1" for n in reversed(names)})
+            return [(n, common.FLAKY, 1) for n in names], {}, 2
+        with patch.object(black_diagnose, "read", return_value=[dict(wall_s=2)]), \
+                patch.object(black_diagnose, "mirror"), patch.object(black_diagnose, "git"), \
+                patch.object(black_diagnose, "Checkout"), patch.object(black_diagnose, "environment"), \
+                patch.object(black_diagnose, "run_suite", side_effect=run), patch.object(black_diagnose, "save"), \
+                patch("builtins.print"):
+            rows = black_diagnose.main()
+            self.assertEqual([r["test_id"] for r in rows], [f"t{i}" for i in range(20)])
+
     def test_resume_skips_kept_and_retries_failure(self):
         row = {"eligible": False, "protocol": 2}
         with patch.object(screen, "read", return_value=[row]), patch.object(screen, "screen") as run:
@@ -65,7 +95,7 @@ class Round4Logic(unittest.TestCase):
 
     def test_shards_must_match_parent_labels(self):
         ordinary = [("t"+str(i), common.PASS, .001) for i in range(100)]
-        def runner(tree, env, roots, timeout, *, pytest_args, extra_env):
+        def runner(tree, env, roots, timeout, *, pytest_args, extra_env, allow_empty_coverage):
             excluded = json.loads(Path(extra_env["FAILFIRST_EXCLUSIONS"]).read_text())
             if not excluded:
                 raise common.Blocked("timeout", "instrumented full suite")

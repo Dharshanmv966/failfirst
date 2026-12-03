@@ -19,14 +19,14 @@ REVIEWED = {
 
 
 def classify(paths, roots):
-    prod = sorted(p for p in paths if any(p == r or p.startswith(r + "/") for r in roots))
+    prod = sorted(p for p in paths if p.startswith("src/") or any(p == r or p.startswith(r + "/") for r in roots))
     tests = sorted(p for p in paths if PurePosixPath(p).parts[0] in {"tests", "testing"})
     return prod, tests
 
 
 def mine(bare, repo, release):
-    # Supplement short release histories with reviewed, pinned later release tags.
-    history_ref = {"pallets/click": "refs/tags/8.5.1", "pallets/flask": "refs/tags/3.1.3"}.get(repo, release)
+    # Supplement short release histories with reviewed, pinned later histories.
+    history_ref = {"pallets/click": "refs/tags/8.5.1", "pallets/flask": "49943b5a94413a530761350f04e896f76e8d620e"}.get(repo, release)
     history = git(["log", "--no-merges", "--since=2022-12-01", "--format=%H", "-i",
                    "--extended-regexp", "--grep=fix|bug|regression", history_ref], bare)
     jobs = []

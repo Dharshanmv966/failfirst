@@ -33,7 +33,7 @@ def capture(tree, env, extra, roots, opts, base, ordinary):
             path.write_text(json.dumps(sorted(manifest.keys() - set(chunk))))
             try:
                 observed, part, _ = run_suite(tree, env, roots, 3 * base, pytest_args=opts,
-                                              extra_env=dict(extra, FAILFIRST_EXCLUSIONS=str(path)))
+                                              extra_env=dict(extra, FAILFIRST_EXCLUSIONS=str(path)), allow_empty_coverage=True)
             except Blocked as exc:
                 if exc.reason != "timeout" or len(chunk) < 100:
                     raise
@@ -44,6 +44,8 @@ def capture(tree, env, extra, roots, opts, base, ordinary):
                 raise Blocked("coverage_manifest_mismatch", "Coverage shard differs from the ordinary parent run")
             coverage.update(part)
             timed.update({r[0]: r for r in observed})
+    if not any(coverage.values()):
+        raise Blocked("coverage_error", "No parent test exercised a production path")
     return [timed[n] for n in nodes], coverage
 
 
@@ -56,7 +58,9 @@ def snapshot(tree, env, extra, screen, sha, opts, release):
         if cached["opts"] == opts:
             return cached["rows"], cached["wall"]
     base = screen["wall_s"]
-    cases, _, wall = run_suite(tree, env, (), 3 * base, cov=False, pytest_args=opts, extra_env=extra)
+    # A different fixed revision can have a substantially different suite.
+    first_limit = 3 * base if release else 270
+    cases, _, wall = run_suite(tree, env, (), first_limit, cov=False, pytest_args=opts, extra_env=extra)
     if FLAKY in labels(cases).values():
         raise Blocked("fixed_baseline_failed", sha)
     base = base if release else wall
@@ -86,9 +90,16 @@ def plans(prior, points, excluded):
 def replay(tree, env, extra, opts, base, orders, passed, known=None):
     scores = []
     golden = None
+    measured = {}
+    physical_runs = 0
     for method, order in orders.items():
+        signature = tuple(order)
+        # A second independent execution is required even if every order ties.
+        if signature in measured and physical_runs >= 2:
+            scores.append(dict(measured[signature], method=method, timing_from=measured[signature]["method"]))
+            continue
         times = {}
-        cases, _, wall = run_suite(tree, env, (), 3 * base, cov=False, pytest_args=opts, extra_env=extra,
+        cases, _, wall = run_suite(tree, env, (), 3 * base, cov=False, pytest_args=[*opts, "--tb=no"], extra_env=extra,
                                    frozen_order=order, timings=times)
         observed = labels(cases)
         failures = {n for n, out in observed.items() if out == FLAKY}
@@ -104,6 +115,8 @@ def replay(tree, env, extra, opts, base, orders, passed, known=None):
         first = min(times, key=times.get)
         scores.append(dict(method=method, first_failure_s=times[first], first_failure_id=first,
                            wall_s=wall, **score(order, failures)))
+        measured[signature] = scores[-1]
+        physical_runs += 1
     return scores, failures
 
 
@@ -167,7 +180,7 @@ def run_cohort(screen, cohort, retry, deadline):
                 continue
             if time.monotonic() >= deadline:
                 raise Blocked("timebox", "resume remaining cases")
-            job = dict(job, repo=repo, cohort=cohort)
+            job = dict(job, repo=repo, cohort=cohort, source="mutation" if cohort == "mutants" else "reconstructed")
             result = attempt(evaluate, tree, bare, env, extra, opts, base, prior, job)
             if time.monotonic() >= deadline and result["reason"] == "timeout":
                 result["reason"] = "timebox"
@@ -209,12 +222,12 @@ def part(screen, cohort, retry, deadline):
         common.DEADLINE = None
 
 
-def study(screens, retry, deadline):
+def study(screens, retry, deadline, cohorts=("reconstructed", "mutants"), workers=3):
     eligible = [r for r in screens if r["eligible"]]
     # Fast suites first. Each repo owns its venv and writer during a wave.
     eligible.sort(key=lambda r: r["wall_s"])
-    with ProcessPoolExecutor(max_workers=3) as pool:
-        for cohort in ("reconstructed", "mutants"):
+    with ProcessPoolExecutor(max_workers=min(3, workers)) as pool:
+        for cohort in cohorts:
             jobs = []
             for screen in eligible:
                 jobs.append(pool.submit(part_for_worker, screen, cohort, retry, deadline))

@@ -90,7 +90,10 @@ def decision(rows):
     def pair(name):
         h, n = primary[name]
         return f"{h}/{n} ({h/n:.1%})"
-    return out, (f"ML experiment justified: {primary['verdict']} ({primary['cohort']}, 25% budget, "
+    verdict = primary["verdict"]
+    if verdict == "undetermined":
+        verdict = "no (defer ML; the prespecified thresholds leave this result undecided)"
+    return out, (f"ML experiment justified: {verdict} ({primary['cohort']}, 25% budget, "
                  f"line {pair('line')}, original {pair('original')}).")
 
 
@@ -105,7 +108,7 @@ def render_details(rows):
              "Budget cells give detected changes / eligible changes, then detected failing tests / failing tests. "
              "Brackets give exact 95% Clopper–Pearson intervals. The median columns use two-sided, distribution-free "
              "order-statistic intervals with at least 95% coverage under independent sampling. Small samples have "
-             "unbounded intervals. Related tests and changes violate independence. Wall time includes pytest startup.", ""]
+             "unbounded intervals. Related tests and changes violate independence. Wall time includes pytest startup. Identical orders may share a measured replay. Each kept case has at least two independent executions.", ""]
     last = None
     for r in rows:
         group = r["cohort"], r["repo"], r["bucket"]
@@ -177,6 +180,63 @@ def section(screens, cases, rows):
     return "\n".join(lines)
 
 
+def update_readme(rows):
+    path = ROOT / "README.md"
+    old = path.read_text()
+    start = old.index("## Measured evidence")
+    end = old.index("AI tools assisted", start)
+    lines = ["## Measured evidence", "",
+             "| Cohort and test budget | Ordinary pytest | File overlap | Line overlap |",
+             "|---|---:|---:|---:|"]
+    history = read("round3/metrics")
+    for cohort in ("mutants", "reconstructed_fixes"):
+        cells = []
+        for m in ("original", "coverage_overlap", "coverage_lines"):
+            r = next(r for r in history if r["method"] == m and r["budget"] == 10 and r["cohort"] == cohort)
+            cells.append(f"{r['changes_hit']}/{r['changes_total']}")
+        lines.append("| Round 3 " + cohort.replace("_", " ") + ", 10% | " + " | ".join(cells) + " |")
+    for c in COHORTS:
+        methods = {r["method"]: r["budget"]["25"][0] for r in rows
+                   if r["repo"] == "pooled" and r["bucket"] == "all" and r["cohort"] == c}
+        cells = ["{}/{}".format(*methods[m][:2]) if m in methods else "—"
+                 for m in ("original", "coverage_overlap", "coverage_lines")]
+        lines.append("| Round 4 " + c + ", 25% | " + " | ".join(cells) + " |")
+    lines += ["", "Cells count faulty changes detected within the stated fraction of tests. "
+              "Round 3 line ranking had median first-failure position 1 in both cohorts. Its mutants were easy "
+              "by construction. All four reconstructed fixes came from one project and one production file, "
+              "retained the tests introduced with the fix, and used suites lasting seconds. Black failed baseline. "
+              "Native real faults remain at zero. Round 4 B removes fix-aware tests; a dash means no denominator.",
+              "", decision(rows)[1], "",
+              "See the [Round 3 ledger](results/round3/metrics.jsonl), [Round 4 ledger](results/round4/metrics.jsonl), "
+              "[feasibility report](results/feasibility_report.md) and [resume commands](STATUS.md).", "", ""]
+    path.write_text(old[:start] + "\n".join(lines) + old[end:])
+
+
+def status(screens, cases, rows):
+    parts = [p for repo in PROJECTS for c in ("mutants", "reconstructed")
+             for p in read("round4/parts/" + key(repo) + "-" + c)]
+    eligible = sum(s["eligible"] for s in screens)
+    counts = Counter(c["cohort"] for c in cases if c["reason"] == "kept")
+    states = Counter(p["reason"] for p in parts)
+    return "\n".join(["# FailFirst status", "", "## Done", "",
+        f"Round 4 screened {len(screens)} releases. {eligible} were eligible. Retained {counts['mutants']} mutants and "
+        f"{counts['reconstructed']} reconstructed fixes. See the feasibility report and per-repository checkpoints.",
+        "", decision(rows)[1], "", "## Next and blockers", "",
+        f"Saved {len(parts)} of {2 * eligible} eligible repository/cohort checkpoints. Dispositions: " +
+        (", ".join(f"{n} {s}" for s, n in sorted(states.items())) or "pending") + ".",
+        "Normal resume keeps completed cases and continues time-boxed parts. Use `--retry-excluded` for failed "
+        "installs, screens or replays. Limit a retry with `--repo pallets/click --cohort reconstructed`. "
+        "A repository may exhaust its matching fixes before reaching the target. The original gate remains PIVOT.",
+        "", "## Exact Mac Terminal commands", "", "Run from the checkout, then wait for the background job before verifying.", "",
+        "```sh", 'cd "$HOME/Documents/ChatGPT/failfirst 2/FailFirst"', "source .venv/bin/activate", "mkdir -p .work/unit-tmp",
+        'export TMPDIR="$PWD/.work/unit-tmp"', "unsetopt BG_NICE", "nohup caffeinate -i python3.12 -m spike.round4 > .work/round4.log 2>&1 &",
+        "round4_pid=$!", 'wait "$round4_pid"', "tail -n 30 .work/round4.log",
+        "python3.12 -m spike.round4_report && python3.12 -m spike.verify && python3.12 -m spike.checkpoint 4",
+        "git diff --stat", "git add results/round4 results/verification.jsonl results/feasibility_report.md README.md STATUS.md",
+        'git diff --cached --quiet || git commit -m "Refresh measured Round 4 cohorts"', "```", "",
+        "If you choose to publish the local commits, run `git push origin main` yourself.", ""])
+
+
 def write():
     cases = ledger("mutants") + ledger("reconstructed")
     screens = ledger("screens")
@@ -187,6 +247,8 @@ def write():
     body = section(screens, cases, rows)
     path = RESULTS / "feasibility_report.md"
     path.write_text(path.read_text().split("\n" + HEADER + " ·")[0].rstrip() + "\n\n" + body + "\n")
+    update_readme(rows)
+    (ROOT / "STATUS.md").write_text(status(screens, cases, rows))
     print(decision(rows)[1], flush=True)
 
 

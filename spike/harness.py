@@ -34,7 +34,7 @@ def prepare(tree):
     return py, target
 
 
-def run_suite(tree, env, roots, timeout, *, cov=True, pytest_args=(), frozen_order=None, timings=None, diagnostics=None, extra_env=None):
+def run_suite(tree, env, roots, timeout, *, cov=True, pytest_args=(), frozen_order=None, timings=None, diagnostics=None, extra_env=None, allow_empty_coverage=False):
     py, target = env
     with tempfile.TemporaryDirectory(dir=WORK) as tmp:
         out = Path(tmp)
@@ -87,7 +87,7 @@ def run_suite(tree, env, roots, timeout, *, cov=True, pytest_args=(), frozen_ord
             path = command([py, "-m", "spike.export_coverage", out / ".coverage", tree, *roots],
                            tree, 60, "coverage_error", extra={"PYTHONPATH": str(ROOT)})
             coverage = json.loads(path.read_text())
-            if not any(coverage.get(node) for node, _, _ in cases):
+            if not allow_empty_coverage and not any(coverage.get(node) for node, _, _ in cases):
                 raise Blocked("coverage_error", "No measured context matched a collected test")
         return cases, coverage, wall
 

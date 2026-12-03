@@ -7,3 +7,6 @@ The working pytest plugin preserved every outcome in the upstream demo. When mos
 Parent coverage records inclusive source-line ranges for each test; Git hunks are read in the same parent coordinates.
 The live fixture separates file ties from line hits and verifies that unusable snapshots preserve the whole ordinary run.
 Round 3 measures time from pytest launch to a failure report. The upstream cohorts still await the Mac run.
+Round 4 screens each pinned release twice with its own test dependencies and serial pytest.
+The reconstructed-fix ablation removes changed test definitions from the ranking pool and the gold failure set.
+The report and STATUS regenerate from per-repository ledgers; a time-boxed part can be resumed without replaying kept changes.
