@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: failfirst
+      POSTGRES_PASSWORD: ${FAILFIRST_DB_PASSWORD:?export a random hexadecimal database password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "failfirst"]
+      interval: 2s
+      timeout: 3s
+      retries: 25
+
+  api:
+    build:
+      context: .
+      dockerfile: service/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:${FAILFIRST_DB_PASSWORD}@db/failfirst
+      SNAPSHOT_DIR: /snapshots
+      RATE_PER_MINUTE: ${RATE_PER_MINUTE:-600}
+      API_WORKERS: ${API_WORKERS:-1}
+    command: ["sh", "-ec", "alembic upgrade head && exec uvicorn service.api:create --factory --host 0.0.0.0 --port 8000 --workers $$API_WORKERS --no-access-log"]
+    volumes:
+      - blobs:/snapshots
+    ports:
+      - "127.0.0.1:${FAILFIRST_PORT:-8765}:8000"
+volumes:
+  pgdata:
+  blobs:

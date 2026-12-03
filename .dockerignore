@@ -1,0 +1,7 @@
+**
+!failfirst/
+!failfirst/*.py
+!service/
+!service/**
+!alembic.ini
+**/__pycache__/
