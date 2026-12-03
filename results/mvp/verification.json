@@ -1,0 +1,12 @@
+{
+  "pytest": {
+    "tests": 52,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "ruff": "passed",
+  "pytest_warning": "Starlette TestClient deprecation for httpx",
+  "project_containers_running": 0,
+  "hosted_ci": "unverified"
+}

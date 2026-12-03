@@ -1,0 +1,17 @@
+{
+  "added_runs": 2,
+  "runs": [
+    {
+      "revision": "parent",
+      "pytest_exit": 0,
+      "summary": "### FailFirst\n\nNo observed failure across 2 tests.",
+      "uploaded_snapshot_rows": 2
+    },
+    {
+      "revision": "child",
+      "pytest_exit": 1,
+      "summary": "### FailFirst\n\nFirst failure at **1** of 2. Ordinary order estimate **2**.",
+      "uploaded_snapshot_rows": 2
+    }
+  ]
+}

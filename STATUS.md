@@ -1,15 +1,17 @@
-# Engineering MVP status
+# Engineering MVP handoff
 
-M0 Design complete. The network preflight reached all hosts. The design contract check passed for the stage list, diagram, API and failure modes.
+M0 through M5 are complete. The design, hardened pytest plugin, repository service, composite Action, laptop benchmarks, README and interview guide are committed locally. The non-ML spike evidence remains in results/feasibility_report.md.
 
-Next: M1. Harden capture and prioritize, add the CLI and observed failure report, then run the real-plugin regression suite.
+## M5 verification
 
-The prior spike evidence and its limitations are in results/feasibility_report.md.
+- The full suite passed and Ruff passed. The Starlette test client emitted a dependency deprecation warning. See results/mvp/verification.json.
+- The live server-mode Action driver recorded both test runs and uploaded both snapshots. The intentionally failing child kept its failing exit and reported the first failure at position one versus an ordinary-order estimate of two. See results/mvp/action-server.json.
+- The cache-mode driver also ran the local repository suite and produced a snapshot and job summary. Hosted runner execution and GitHub cache restoration remain unverified.
+- The final index scan checked provider-token patterns, private keys, credential literals, authenticated URLs and exact ephemeral test credentials, including decompressed tracked snapshots. There were no matches and no tracked .work or /private/tmp paths.
+- The failfirst-mvp Compose project is stopped. Its database and snapshot volumes remain available. All task-owned foreground and background commands finished.
 
-M1 Plugin hardening complete. The CLI, new-test priority, fallback and real outcome comparison passed the plugin and follow-up suites (14 tests, .work/m1-tests.log). Next: check Docker and Compose, then implement and test the transactional service and blob store.
+## Exact next step
 
-M2 Service complete. Compose migrations and live PostgreSQL concurrency passed. See results/mvp/postgres-concurrency.json. Local endpoint tests passed for isolation, conflicts, rotation, bounds, rate limiting and snapshot integrity. Next: M3, check gh and implement and verify both Action modes and CI.
+When ready to verify remotely, push HEAD to a verification branch. In GitHub Actions open CI and inspect the tests job, cache save step and FailFirst summary. Once green, create and push an empty child commit on that branch. Check the second CI run for an exact parent cache hit, a complete pytest run and the job summary. The workflow uses cache-only mode. Hosted server-mode verification additionally requires a reachable service and repository secret.
 
-M3 GitHub Action complete. The local action fixture passed cache and HTTP-client orchestration checks, including a real failing pytest run and an offline retry. Ruff passed. Hosted GitHub execution requires a published revision. Next: M4, verify k6 and Compose, measure workers and query plans, then stop the stack.
-
-M4 Load and scale complete. All k6 scenarios ran against Compose at every requested worker count with verified row deltas. Raw results, laptop specs, sampled waits and query plans are under benchmarks/. The benchmark reproducibility test passed. The project stack was stopped and no containers remained running. Next: M5, publish the quick start, evidence and interview guide; run complete offline tests, Ruff and the final handoff.
+To repeat local checks from the checkout with test dependencies installed, run `.venv/bin/python -m pytest -q` and `.venv/bin/ruff check .`.

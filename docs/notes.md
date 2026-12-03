@@ -10,3 +10,6 @@ Round 3 measures time from pytest launch to a failure report. The upstream cohor
 Round 4 screens each pinned release twice with its own test dependencies and serial pytest.
 The reconstructed-fix ablation removes changed test definitions from the ranking pool and the gold failure set.
 The report and STATUS regenerate from per-repository ledgers; a time-boxed part can be resumed without replaying kept changes.
+Full-suite ordering uses parent coverage and checks actual outcomes after execution.
+The live server Action fixture preserved its child failure and uploaded both snapshots.
+The laptop quota-row waits provide a concrete scaling experiment for a future iteration.
