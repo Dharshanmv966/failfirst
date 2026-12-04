@@ -7,4 +7,4 @@ Work in order. At each boundary verify the stage, record the result and exact ne
 - **M2 Service.** Build FastAPI, PostgreSQL, SQLAlchemy, Alembic and Compose. Verify idempotency under concurrent delivery, bounded content-addressed gzip snapshots, token isolation, stats, metrics and rate limiting.
 - **M3 GitHub Action.** Fetch parent data, run pytest, upload results and snapshots, summarize first failures and support cache-only CI. Include example, dogfood and lint/test workflows.
 - **M4 Load and scale tests.** Exercise rising ingest, duplicate storms, snapshot reads, stats and a packaging-sized run with k6. Save machine details, raw summaries, worker comparisons and query plans. Document laptop results and limits.
-- **M5 Documentation.** Publish quick start, architecture, separated Round 4 cohorts, limitations, benchmark summary and interview questions. Run final tests and lint, record the handoff and stop owned processes.
+- **M5 Documentation.** Publish the quick start, architecture, Round 4 results by cohort, limitations and benchmark summary. Run final tests and lint, record the handoff and stop owned processes.

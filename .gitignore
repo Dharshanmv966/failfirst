@@ -1,4 +1,5 @@
 .work/
+private/
 .venv*/
 venv*/
 __pycache__/

@@ -1,10 +1,10 @@
-# SPIKE — feasibility, in stages (pace-independent)
+# SPIKE — feasibility in stages
 
 Question: can we get enough REAL, reproducible faulty changes + per-test outcomes to evaluate FailFirst
 honestly? No ML, API, database server, dashboard or AWS in this spike.
 
-Rules: work one stage at a time; each stage ends when its "Done when" list is true. Hours are a budget,
-not a deadline. If total active time passes ~25 h, stop and decide with what exists.
+Work one stage at a time. Each stage ends when it meets the "Done when" criteria.
+The estimates are active-time budgets. If total active time passes ~25 h, stop and decide with what exists.
 
 Row schema for everything in results/ (JSONL, importable to Postgres later):
 repo, commit_sha, parent_sha, test_id, outcome, duration_s, source(mutation|historical|bugsinpy|pr),
@@ -19,8 +19,8 @@ Done when: two runs of the same commit give identical outcomes; results/ has row
 time per full run is recorded.
 
 ## Stage 2 — Controlled defects (mutation)  (budget 4–6 h)
-- Tiny AST mutator (< 150 lines, owner must understand it): comparison, arithmetic, boolean operators,
-  return-constant changes. (mutmut only for comparison.)
+- Tiny AST mutator (< 150 lines): comparison, arithmetic, boolean operators,
+  and return-constant changes. Use mutmut only for comparison.
 - ~60 mutants in covered files. For EACH run the FULL suite (not only selected tests).
 - Keep a mutant only if baseline passes, >=1 test fails, and it reproduces on rerun. Drop and COUNT
   timeouts, equivalent mutants, install errors. Set defect_group_id.
