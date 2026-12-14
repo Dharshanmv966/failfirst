@@ -2,9 +2,11 @@
 
 I built FailFirst to move pytest tests that exercised changed lines toward the front of CI. I use coverage from the Git parent to order the full serial collection. That lets developers see a relevant failure earlier while the remaining tests continue.
 
-## Round 4 evidence
+## Evidence
 
-I measured how many faulty changes each ordering detected within the first 25% of tests. I counted a change as detected when a single test failed.
+On 265 faults injected into six open-source Python libraries, ordering tests by which ones touch the changed lines put a failing test in the first 25 percent of the run for 261 of them. Ordinary pytest order did so for 149.
+
+Mutants are small bugs I injected automatically into code the tests already cover. Reconstructed A are real past bug fixes with the fix undone, keeping the tests added with the fix (16 cases). Reconstructed B is the same without the fix's own tests, and no cases survived.
 
 | Cohort | Ordinary pytest | File overlap | Line overlap |
 |---|---:|---:|---:|
@@ -16,10 +18,10 @@ My experiment design made mutants easier than real bugs. I retained mutants that
 
 ## Quick start
 
-Install FailFirst into the target project's existing test environment. On a clean parent commit, replace the package and checkout path below. Keep the snapshot outside the repository and use a separate directory per job.
+Install FailFirst into the target project's existing test environment. On a clean parent commit, replace the package name below. Keep the snapshot outside the repository and use a separate directory per job.
 
 ```sh
-python -m pip install -e /absolute/path/to/FailFirst
+python -m pip install "git+https://github.com/Dharshanmv966/failfirst"
 artifacts=$(mktemp -d)
 failfirst capture --package my_package --snapshot "$artifacts/parent.jsonl"
 ```
