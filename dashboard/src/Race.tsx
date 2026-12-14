@@ -12,20 +12,41 @@ function Track({
 	position: number;
 }) {
 	const ref = useRef<HTMLCanvasElement>(null);
+	const [width, resize] = useState(0);
+	const [color, recolor] = useState("");
+	useEffect(() => {
+		const canvas = ref.current;
+		if (!canvas) return;
+		const observer = new ResizeObserver(() => resize(canvas.clientWidth));
+		observer.observe(canvas);
+		const system = matchMedia("(prefers-color-scheme: dark)");
+		const update = () => recolor(getComputedStyle(canvas).color);
+		const theme = new MutationObserver(update);
+		const app = canvas.closest(".app");
+		if (app)
+			theme.observe(app, { attributes: true, attributeFilter: ["class"] });
+		system.addEventListener("change", update);
+		update();
+		return () => {
+			observer.disconnect();
+			theme.disconnect();
+			system.removeEventListener("change", update);
+		};
+	}, []);
 	useEffect(() => {
 		const canvas = ref.current;
 		const ctx = canvas?.getContext("2d");
 		if (!canvas || !ctx) return;
 		function paint() {
 			if (!canvas || !ctx) return;
-			const width = canvas.clientWidth;
+			if (!width) return;
 			const ratio = window.devicePixelRatio;
 			canvas.width = width * ratio;
 			canvas.height = 48 * ratio;
 			ctx.scale(ratio, ratio);
 			const bins = Math.min(total, 800, Math.max(1, Math.floor(width / 2)));
 			const step = width / bins;
-			ctx.fillStyle = getComputedStyle(canvas).color;
+			ctx.fillStyle = color;
 			for (let i = 0; i < bins; i++) {
 				const count =
 					Math.floor(((i + 1) * total) / bins) - Math.floor((i * total) / bins);
@@ -34,11 +55,9 @@ function Track({
 				ctx.fillRect(i * step, 24 - h / 2, Math.max(1, step * 0.59), h);
 			}
 		}
-		const resize = new ResizeObserver(paint);
-		resize.observe(canvas);
+
 		paint();
-		return () => resize.disconnect();
-	}, [total, run]);
+	}, [total, run, width, color]);
 	return (
 		<div className="track">
 			<canvas ref={ref} />
@@ -124,7 +143,12 @@ export function Race({ item }: { item: Case }) {
 							</div>
 						</div>
 						<div className="rail">
-							<Track run={run} position={score.position} total={item.total} />
+							<Track
+								key={method}
+								run={run}
+								position={score.position}
+								total={item.total}
+							/>
 							<code>
 								{run >= score.position
 									? score.id

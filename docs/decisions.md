@@ -66,3 +66,7 @@ Build a committed, deterministic JSON projection with Python's standard library.
 ## Explorer interface
 
 Use Vite, React and strict TypeScript with Motion for transitions. D3 scales and step paths preserve the empirical first-position distribution. Canvas caps density at the available columns. One shared counter drives both tracks. Use local system fonts, native form controls and Biome for lint. Bundle JSON at build time. Only an explicit case selection changes the hash.
+
+## Explorer delivery and limits
+
+Self-host the Latin Inter variable font with its OFL license. Keep monospace IDs in the local system font. Ship one JavaScript bundle so scene changes never fetch chunks. Evaluate size on gzip bytes including data. Truncate latency and interval endpoints for display and preserve full values in JSON. Keep request counts per workload and worker setting. The test matrix is an explicitly fictional illustration.

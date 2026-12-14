@@ -34,7 +34,10 @@ export function Select({
 			<select value={value} onChange={(e) => change(e.target.value)}>
 				{options.map((v) => (
 					<option key={v} value={v}>
-						{names[v as Method] ?? v.charAt(0).toUpperCase() + v.slice(1)}
+						{names[v as Method] ??
+							(cohorts.includes(v)
+								? v.charAt(0).toUpperCase() + v.slice(1)
+								: v)}
 					</option>
 				))}
 			</select>

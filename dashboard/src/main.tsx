@@ -1,16 +1,39 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { motion, useReducedMotion } from "motion/react";
+import { Benchmarks, Illustration } from "./More";
+import { animate, motion, useReducedMotion } from "motion/react";
 import data from "./data.json";
 import { Select, cohorts, hits, quarter, type Case } from "./evidence";
 import { Race } from "./Race";
 import { Curves, Breakdown } from "./Charts";
 import "./style.css";
 
-const scenes = ["The race", "Budget curve", "Repositories"];
+const scenes = [
+	"The race",
+	"Budget curve",
+	"Repositories",
+	"Benchmarks",
+	"How it works",
+];
 const pooled = "All repositories";
 const linked = () =>
 	data.cases.find((c) => c.commit === location.hash.slice(1));
+function Count({ value }: { value: number }) {
+	const reduced = useReducedMotion();
+	const [count, set] = useState(reduced ? value : 0);
+	useEffect(() => {
+		if (reduced) {
+			set(value);
+			return;
+		}
+		const control = animate(0, value, {
+			duration: 0.65,
+			onUpdate: (v) => set(Math.floor(v)),
+		});
+		return () => control.stop();
+	}, [value, reduced]);
+	return <span>{count}</span>;
+}
 function App() {
 	const initial = linked() ?? data.cases[0];
 	const [scene, show] = useState(0);
@@ -88,26 +111,56 @@ function App() {
 							commit to the front of the suite. Every test still runs.
 						</p>
 					</div>
-					<div className="summary">
-						<small>
-							{cohort} · n={rows.length} / detected by {quarter}% of tests
-						</small>
-						{rows.length ? (
-							<div>
-								{(["coverage_lines", "original"] as const).map((m) => (
-									<div className={m} key={m}>
-										<strong>
-											{hits(rows, m, quarter)}
-											<em>/{rows.length}</em>
-										</strong>
-										{m === "original" ? "Ordinary pytest" : "FailFirst · lines"}
-									</div>
-								))}
-							</div>
-						) : (
-							<p>No surviving cases</p>
-						)}
-					</div>
+					{scene >= 3 ? (
+						<div className="summary">
+							<small>
+								{scene === 3 ? "Laptop benchmark" : "Method · illustration"}
+							</small>
+							<h2>
+								{scene === 3
+									? "Service latency"
+									: "From coverage to test order"}
+							</h2>
+							<p>
+								{scene === 3
+									? "These measurements describe service requests. CI time savings remain unmeasured."
+									: "The ranking uses coverage collected before the change."}
+							</p>
+						</div>
+					) : (
+						<div className="summary">
+							<small>
+								{cohort} · n={rows.length} / detected by {quarter}% of tests
+							</small>
+							{rows.length ? (
+								<div>
+									{(["coverage_lines", "original"] as const).map((m) => (
+										<div className={m} key={m}>
+											<strong>
+												<Count
+													key={hits(rows, m, quarter)}
+													value={hits(rows, m, quarter)}
+												/>
+												<em>/{rows.length}</em>
+											</strong>
+											{m === "original"
+												? "Ordinary pytest"
+												: "FailFirst · lines"}
+										</div>
+									))}
+								</div>
+							) : (
+								<p>No surviving cases</p>
+							)}
+							{rows.length > 0 && (
+								<p className="definition">
+									{cohort === cohorts[0]
+										? "Mutants are faults injected into code the tests cover."
+										: "A undoes past fixes and keeps their tests."}
+								</p>
+							)}
+						</div>
+					)}
 				</div>
 				<nav>
 					{scenes.map((s, i) => (
@@ -126,61 +179,69 @@ function App() {
 					initial={reduced ? false : { opacity: 0, y: 6 }}
 					animate={{ opacity: 1, y: 0 }}
 				>
-					<div className="filters">
-						<Select
-							label="Cohort"
-							value={cohort}
-							options={cohorts}
-							change={(v) => {
-								setCohort(v);
-								setRepo(pooled);
-								pick(data.cases.find((c) => c.cohort === v));
-							}}
-						/>
-						{selected && scene !== 2 && (
-							<Select
-								label="Repository"
-								value={repo}
-								options={repos}
-								change={(v) => {
-									setRepo(v);
-									pick(group.find((c) => v === pooled || c.repo === v));
-								}}
-							/>
-						)}
-						{selected && scene === 0 && (
-							<>
-								<Select
-									label="Case · commit"
-									value={selected.commit}
-									options={rows.map((c) => c.commit)}
-									change={(v) => pick(rows.find((c) => c.commit === v))}
-								/>
-								<button
-									type="button"
-									disabled={rows.length < 2}
-									onClick={() => {
-										const others = rows.filter((c) => c !== selected);
-										pick(others[Math.floor(Math.random() * others.length)]);
-									}}
-								>
-									⤨ Random case
-								</button>
-							</>
-						)}
-					</div>
-					{!selected ? (
-						<section className="empty">
-							<h2>Reconstructed B · n={rows.length}</h2>Removing tests added or
-							changed with each fix left no reproducible failures. Recall is
-							undefined.
-						</section>
-					) : scene === 0 ? (
-						<Race key={selected.commit} item={selected} />
-					) : scene === 1 ? (
-						<Curves rows={rows} repo={repo === pooled ? "pooled" : repo} />
+					{scene === 3 ? (
+						<Benchmarks />
+					) : scene === 4 ? (
+						<Illustration />
 					) : (
-						<Breakdown rows={rows} />
+						<>
+							<div className="filters">
+								<Select
+									label="Cohort"
+									value={cohort}
+									options={cohorts}
+									change={(v) => {
+										setCohort(v);
+										setRepo(pooled);
+										pick(data.cases.find((c) => c.cohort === v));
+									}}
+								/>
+								{selected && scene !== 2 && (
+									<Select
+										label="Repository"
+										value={repo}
+										options={repos}
+										change={(v) => {
+											setRepo(v);
+											pick(group.find((c) => v === pooled || c.repo === v));
+										}}
+									/>
+								)}
+								{selected && scene === 0 && (
+									<>
+										<Select
+											label="Case · commit"
+											value={selected.commit}
+											options={rows.map((c) => c.commit)}
+											change={(v) => pick(rows.find((c) => c.commit === v))}
+										/>
+										<button
+											type="button"
+											disabled={rows.length < 2}
+											onClick={() => {
+												const others = rows.filter((c) => c !== selected);
+												pick(others[Math.floor(Math.random() * others.length)]);
+											}}
+										>
+											Random case
+										</button>
+									</>
+								)}
+							</div>
+							{!selected ? (
+								<section className="empty">
+									<h2>Reconstructed B · n={rows.length}</h2>Removing tests added
+									or changed with each fix left no reproducible failures. Recall
+									is undefined.
+								</section>
+							) : scene === 0 ? (
+								<Race key={selected.commit} item={selected} />
+							) : scene === 1 ? (
+								<Curves rows={rows} repo={repo === pooled ? "pooled" : repo} />
+							) : (
+								<Breakdown rows={rows} />
+							)}
+						</>
 					)}
 				</motion.div>
 			</main>

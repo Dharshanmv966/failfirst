@@ -63,7 +63,7 @@ export function Curves({ rows, repo }: { rows: Case[]; repo: string }) {
 				<div>
 					<small>Faulty changes detected</small>
 					<div className="plot">
-						{[0, quarter, 50, 75, 100].map((p) => (
+						{[0, quarter, quarter * 2, quarter * 3, quarter * 4].map((p) => (
 							<span key={p} style={{ bottom: `${p}%` }}>
 								{p}%
 							</span>
@@ -90,7 +90,7 @@ export function Curves({ rows, repo }: { rows: Case[]; repo: string }) {
 							{methods
 								.map((m, i) => (
 									<motion.g
-										key={m}
+										key={m + rows[0].cohort + repo}
 										className={m}
 										initial={
 											reduced ? false : { clipPath: "inset(0 100% 0 0)" }
