@@ -58,3 +58,7 @@ Both run identities are immutable. A retry must match the stored key, tuple and 
 The composite action uses an exact first-parent cache key and checks the snapshot's embedded SHA again. Supply a stable variant per matrix job. Server mode identifies CI executions by run, attempt, job and variant. A failing suite can still publish its report. Publication failures warn and retry ordinary pytest while preserving a genuine failing exit. Disable credential persistence on checkout and omit the service token from the pytest environment. Only enable server credentials on trusted code.
 
 The laptop workload showed contention on the shared quota row and a sequential aggregate for stats over the dominant repository. Keep the current guarantees and simple deployment for the MVP. Test traffic across multiple repository tokens and compare limiter designs before adding infrastructure. Preserve the raw request distributions, row-count checks and query plans.
+
+## Evidence Explorer data
+
+Build a committed, deterministic JSON projection with Python's standard library. Retain the saved failing-test counts at each budget and the first failure ID per ordering. A change counts once when its first failure fits in the integer test budget. Keep both kinds of saved interval, separated by repository and cohort. Fail the build if the reconstructed exclusion changes. Derive the offered ramp from the workload configuration and latency from raw k6 summaries.

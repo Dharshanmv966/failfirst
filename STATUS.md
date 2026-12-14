@@ -5,3 +5,5 @@ The engineering MVP is complete. Hosted CI passed in cache mode with parent snap
 See docs/DASHBOARD_PLAN.md. Resume checks with `.venv/bin/python -m pytest -q` and `.venv/bin/ruff check .`.
 
 D0 complete. 52 tests and Ruff passed. Node and npm available. Next D1 data.
+
+D1 complete. 55 tests and Ruff passed including deterministic regeneration. Next D2 app core.
