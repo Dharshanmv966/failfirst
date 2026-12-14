@@ -62,3 +62,7 @@ The laptop workload showed contention on the shared quota row and a sequential a
 ## Evidence Explorer data
 
 Build a committed, deterministic JSON projection with Python's standard library. Retain the saved failing-test counts at each budget and the first failure ID per ordering. A change counts once when its first failure fits in the integer test budget. Keep both kinds of saved interval, separated by repository and cohort. Fail the build if the reconstructed exclusion changes. Derive the offered ramp from the workload configuration and latency from raw k6 summaries.
+
+## Explorer interface
+
+Use Vite, React and strict TypeScript with Motion for transitions. D3 scales and step paths preserve the empirical first-position distribution. Canvas caps density at the available columns. One shared counter drives both tracks. Use local system fonts, native form controls and Biome for lint. Bundle JSON at build time. Only an explicit case selection changes the hash.

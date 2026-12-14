@@ -1,0 +1,28 @@
+{
+	"name": "failfirst-explorer",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "python3 build_data.py && vite build",
+		"lint": "biome lint src/*.tsx",
+		"typecheck": "tsc --noEmit",
+		"dev": "vite",
+		"preview": "vite preview"
+	},
+	"dependencies": {
+		"d3-scale": "^4.0.3",
+		"d3-shape": "^3.2.1",
+		"motion": "^15.0.2",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.6.11",
+		"@types/d3-scale": "^4.0.9",
+		"@types/d3-shape": "^3.2.0",
+		"@types/react": "^19.3.3",
+		"@types/react-dom": "^19.3.0",
+		"typescript": "^7.0.2",
+		"vite": "^8.4.2"
+	}
+}

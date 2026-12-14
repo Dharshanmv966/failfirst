@@ -12,3 +12,4 @@ __pycache__/
 build/
 dist/
 results/round4/parents/*.tmp
+node_modules/
