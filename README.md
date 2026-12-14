@@ -4,6 +4,8 @@ I built FailFirst to move pytest tests that exercised changed lines toward the f
 
 ## Evidence
 
+[Live dashboard](https://dharshanmv966.github.io/failfirst/)
+
 On 265 faults injected into six open-source Python libraries, ordering tests by which ones touch the changed lines put a failing test in the first 25 percent of the run for 261 of them. Ordinary pytest order did so for 149.
 
 Mutants are small bugs I injected automatically into code the tests already cover. Reconstructed A are real past bug fixes with the fix undone, keeping the tests added with the fix (16 cases). Reconstructed B is the same without the fix's own tests, and no cases survived.
